@@ -1,5 +1,8 @@
 {
   "bundle": {
-    "fileAssociations": []
+    "fileAssociations": [],
+    "iOS": {
+      "bundleVersion": "1.0.1"
+    }
   }
 }

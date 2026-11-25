@@ -61,7 +61,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         CFBundleShortVersionString: 1.0.0
-        CFBundleVersion: "1.0.0"
+        CFBundleVersion: "1.0.1"
     entitlements:
       path: weft_iOS/weft_iOS.entitlements
     # disableMainThreadChecker: wry's own WKWebView setup briefly touches UIKit off the main

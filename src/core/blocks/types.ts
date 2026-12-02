@@ -1,5 +1,5 @@
 import type { GraphEventKind } from "../eventGraph/types";
-import type { Block, BlockTranslation, Page, TimelineEventType, TimelineNode } from "../types";
+import type { ActionEffectType, Block, BlockTranslation, Page, TimelineEventType, TimelineNode } from "../types";
 import type { TranslationKey } from "../i18n/translations";
 
 /**
@@ -240,7 +240,7 @@ export interface OwnEventSpec<B = never> {
 }
 
 /** The icons of the editor's set that an event type can have (the editor draws them: features/editor/Timeline.tsx). */
-export type EventIconName = "cursor" | "accept" | "decline" | "video" | "play" | "stop-point" | "infinity" | "stop" | "info" | "hand" | "gear" | "animation" | "dashing-away" | "action-move" | "action-shake" | "action-blink" | "condition";
+export type EventIconName = "cursor" | "accept" | "decline" | "video" | "play" | "stop-point" | "infinity" | "stop" | "info" | "hand" | "gear" | "animation" | "dashing-away" | "action-move" | "action-shake" | "action-blink" | "action-highlight" | "condition";
 
 /** What kind an event is, which is what its colour says (docs/event-graph.md, section 2): the learner doing something (violet), an animation (yellow), a
  * script that runs or a condition (green), or anything else (blue). */
@@ -302,6 +302,9 @@ export interface BlockDescriptor<B extends Block = Block> {
   task?: TaskSpec;
   /** The events the block gives its page that are its own (see OwnEventSpec). */
   events?: OwnEventSpec<B>[];
+  /** Aktionseffekte beyond move, shake and blink that only this kind of block can have (a code block: "highlight"). The player draws them with the block's
+   * own render.js (the instance has a method of the same name as the type). */
+  actionEffectTypes?: ActionEffectType[];
   /** Nothing of the block is seen or read when a slide is played, and it has no Aufbau or Abbau (a logic block): it is not in the reading order, not in the
    * picture the cover is made from, and cannot be made to appear by a video's time mark. The editor draws a mark where it stands. */
   invisible?: boolean;

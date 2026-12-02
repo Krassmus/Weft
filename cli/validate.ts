@@ -1,5 +1,5 @@
 import Ajv from "ajv";
-import { assetIdsOfFields, descriptorOf, exportedItemTexts, exportedTexts, fieldsOf, isLayoutOnlyKind } from "../src/core/blocks/registry";
+import { actionEffectTypesOf, assetIdsOfFields, descriptorOf, exportedItemTexts, exportedTexts, fieldsOf, isLayoutOnlyKind } from "../src/core/blocks/registry";
 import type { ErrorObject } from "ajv";
 import schema from "../docs/weft.schema.json";
 import { buildGraphModel } from "../src/features/editor/eventGraph/model";
@@ -199,6 +199,7 @@ export function eventLabel(page: Page, node: TimelineNode, content: WeftModule, 
     "block-action-move": "Element bewegt sich",
     "block-action-shake": "Element schüttelt sich",
     "block-action-blink": "Element blinkt",
+    "block-action-highlight": "Code hebt Zeilen hervor",
     "group-entrance": "Aufbau einer Gruppe",
     "group-exit": "Abbau einer Gruppe",
     "list-item-entrance": "Aufbau eines Listenpunkts",
@@ -365,6 +366,16 @@ export function validate(loaded: LoadedWeft): Finding[] {
       const page = where.page ? content.pages[where.page.id] : undefined;
       if (!page) add("warning", "action-effect-in-layout", "Aktionseffekte eines Layout-Blocks gelten nicht (nur Blöcke einer Folie haben welche).", here);
       for (const effect of block.actionEffects) {
+        // A kind of effect only some blocks have (a highlight is for code), and lines the code does not have.
+        if (!actionEffectTypesOf(block).includes(effect.type)) {
+          add("error", "action-effect-type", `Ein Aktionseffekt „${effect.type}“ gibt es bei einem ${block.kind}-Block nicht.`, { ...here, hint: "Den Effekt entfernen: eine Hervorhebung ist nur für Code-Blöcke da." });
+          continue;
+        }
+        if (effect.type === "highlight" && block.kind === "code") {
+          const count = block.code.split("\n").length;
+          const missing = (effect.lines ?? []).filter((n) => !Number.isInteger(n) || n < 1 || n > count);
+          if (missing.length > 0) add("warning", "highlight-line-missing", `Die Hervorhebung nennt Zeilen, die der Code nicht hat (${missing.join(", ")}; er hat ${count}).`, { ...here, hint: "`lines` auf Zeilennummern zwischen 1 und der letzten Zeile setzen." });
+        }
         const problem = page ? actionEffectProblem(page, block, effect.id) : null;
         if (problem) {
           add("warning", "action-effect-misplaced", problem === "before-entrance" ? "Ein Aktionseffekt kann passieren, bevor das Element erschienen ist - er bewirkt dann nichts." : "Ein Aktionseffekt kann passieren, nachdem das Element verschwunden ist - er bewirkt dann nichts.", { ...here, hint: "Seinen Auslöser (Ereignis) so wählen, dass er nach dem Aufbau und vor dem Abbau des Elements kommt." });

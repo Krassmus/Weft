@@ -16,6 +16,13 @@
         "id": {
           "$ref": "#/definitions/UUID"
         },
+        "lines": {
+          "description": "\"highlight\" only (a code block): the lines to highlight, counted from 1, in ascending order. The other lines fade, and where the highlighted ones are out of sight the code scrolls to them (`durationMs` is how long both take). What it has done stays until the next highlight of the block; none (empty or absent) takes the highlight away: every line is as before.",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
         "path": {
           "description": "\"move\" only: the way the block takes, as points in percent of the slide's width (x) and height (y), measured from where the block is when the effect starts - not necessarily where it was put on the slide. The last point is where it ends; a curve runs through all of them. Absent or empty: it does not move (it may still turn).",
           "items": {
@@ -39,11 +46,12 @@
       "type": "object"
     },
     "ActionEffectType": {
-      "description": "What an Aktionseffekt does to its block between its Aufbau and its Abbau: it moves to a point (and may turn on the way), it shakes once, or it blinks once.",
+      "description": "What an Aktionseffekt does to its block between its Aufbau and its Abbau: it moves to a point (and may turn on the way), it shakes once, or it blinks once - or, for a code block only, it highlights lines of the code (\"highlight\"; the descriptor of a kind says which extra types it has: `actionEffectTypes`).",
       "enum": [
         "move",
         "shake",
-        "blink"
+        "blink",
+        "highlight"
       ],
       "type": "string"
     },
@@ -852,6 +860,10 @@
         "language": {
           "description": "A highlight.js language id (see CODE_LANGUAGES in core/code/highlight.ts), or \"auto\" to let the highlighter guess.",
           "type": "string"
+        },
+        "lineNumbers": {
+          "description": "Shows the number of each line at its left. Optional so a block saved before this field existed still loads - absent means false.",
+          "type": "boolean"
         },
         "name": {
           "description": "What the author calls this block (optional): shown instead of its kind in the event graph, in the list of a page's elements and in what `weft inspect` says, and a way for tools to refer to it. Never shown to learners.",

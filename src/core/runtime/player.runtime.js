@@ -2402,6 +2402,16 @@
       performers[id] = function () {
         var duration = Math.max(50, effect.durationMs || 500);
         var reduced = prefersReducedMotion();
+        if (effect.type === "highlight") {
+          // Hervorhebung of lines of a code block: the other lines fade and the code scrolls to the lines (render.js); it stays until the next one. It has
+          // happened when the fade is over.
+          if (wrap.weftCode) wrap.weftCode.highlight(effect.lines || [], effect.durationMs || 0);
+          var highlighted = once(function () {
+            happened(id);
+          });
+          setTimeout(highlighted, reduced ? 0 : duration);
+          return;
+        }
         var frames = null;
         var onDone = settle;
         if (effect.type === "move") {
@@ -2533,7 +2543,12 @@
     } else if (block.kind === "code") {
       // The box and the highlighted text (the page is built with the HTML of every code block) are what renderCode (blocks/code/render.js, inlined ahead of
       // this file) draws: the very code the editor draws it with.
-      renderCode(wrap, { html: codeHtml[block.id] || "", theme: block.theme, fontSize: block.fontSize, transparentBackground: !!block.transparentBackground }, { mode: "play" });
+      // (The instance is kept for the Aktionseffekt "Hervorhebung": applyActionEffects.)
+      wrap.weftCode = renderCode(
+        wrap,
+        { html: codeHtml[block.id] || "", theme: block.theme, fontSize: block.fontSize, transparentBackground: !!block.transparentBackground, lineNumbers: !!block.lineNumbers },
+        { mode: "play" },
+      );
     } else if (block.kind === "tex") {
       // The formula (typeset when the page is built) scaled to its box, and its colour: renderTex (blocks/tex/render.js, inlined ahead of this file).
       renderTex(wrap, { html: texHtml[block.id] || "", color: block.color || "" }, { mode: "play" });

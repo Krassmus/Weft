@@ -1126,7 +1126,6 @@ function ScriptEditor({ block, page, onUpdate }: { block: ScriptBlock; page?: Pa
 function CodeEditor({ block, onUpdate }: { block: CodeBlock; onUpdate: BlockPanelProps["onUpdate"] }) {
   return (
     <Collapsible title={tr("ui.code")}>
-      <p className="weft-hint">{tr("ui.type_code_directly_on_the_slide")}</p>
       <label className="weft-field">
         <span>{tr("ui.language")}</span>
         <select value={block.language} onChange={(e) => onUpdate({ language: e.target.value })}>
@@ -1155,6 +1154,10 @@ function CodeEditor({ block, onUpdate }: { block: CodeBlock; onUpdate: BlockPane
           onChange={(e) => onUpdate({ transparentBackground: e.target.checked })}
         />
         <span>{tr("ui.transparent_background")}</span>
+      </label>
+      <label className="weft-field weft-field-inline">
+        <input type="checkbox" checked={!!block.lineNumbers} onChange={(e) => onUpdate({ lineNumbers: e.target.checked })} />
+        <span>{tr("ui.show_line_numbers")}</span>
       </label>
       <label className="weft-field">
         <span>{tr("ui.font_size")}</span>

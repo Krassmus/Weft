@@ -74,7 +74,7 @@ import type { BlockContainerRef } from "./store";
 import { useDocumentStore } from "./store";
 import { filesAsAssets } from "./filesActions";
 import { tr } from "../i18n/tr";
-import { descriptorOf, isLayoutOnlyKind, isPageOnlyKind, isReorderableEventId, isTaskBlock } from "../blocks/registry";
+import { actionEffectTypesOf, descriptorOf, isLayoutOnlyKind, isPageOnlyKind, isReorderableEventId, isTaskBlock } from "../blocks/registry";
 
 function edit(label: string, recipe: (draft: WeftModule) => void) {
   useDocumentStore.getState().edit(label, recipe);
@@ -746,20 +746,24 @@ export function updateBlock(pageId: string, blockId: string, patch: Partial<Bloc
 }
 
 /** Gives a block a new Aktionseffekt (see ActionEffect) of `type`; it takes its place in the graph between the block's Aufbau and Abbau
- * (see placeActionEffect). Returns its id. */
+ * (see placeActionEffect). Returns its id ("" when the block cannot have an effect of that type). */
 export function addActionEffect(pageId: string, blockId: string, type: ActionEffectType): string {
   const effectId = createId();
+  let added = false;
   edit("Aktionseffekt hinzufügen", (m) => {
     const page = m.pages[pageId];
     const block = page?.blocks[blockId];
     if (!page || !block) return;
+    // A kind of effect that only another kind of block has (a highlight is for code) is not given.
+    if (!actionEffectTypesOf(block).includes(type)) return;
     // (Read the list back after creating it: what `??=` evaluates to is the plain array, not the one in the document.)
     if (!block.actionEffects) block.actionEffects = [];
     block.actionEffects.push(defaultActionEffect(effectId, type));
     syncPageTimelineEvents(page);
     placeActionEffect(page, blockId, effectId);
+    added = true;
   });
-  return effectId;
+  return added ? effectId : "";
 }
 
 /** Changes an Aktionseffekt of a block. */

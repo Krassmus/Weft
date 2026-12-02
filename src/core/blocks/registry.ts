@@ -1,7 +1,7 @@
 import { tr } from "../i18n/tr";
 import { actionEventSpec, conditionEventSpec, effectEventSpecs, pageEventLooks } from "./pageEvents";
 import type { EffectEventSpec, EffectPhase } from "./pageEvents";
-import type { ActionEffect, Block, TimelineEventType } from "../types";
+import type { ActionEffect, ActionEffectType, Block, TimelineEventType } from "../types";
 import type { BlockDescriptor, EventTypeLook, FieldSpec, HtmlField, ListField, OwnEventSpec, TaskSpec, TextField } from "./types";
 import { audioBlock } from "./audio/descriptor";
 import { buttonBlock } from "./button/descriptor";
@@ -97,6 +97,12 @@ export function isTaskBlock(block: { kind: string }): boolean {
 /** What the events of a task block are called, if its kind describes it (the other kinds name them by hand). */
 export function taskSpecOf(block: { kind: string }): TaskSpec | undefined {
   return descriptorOf(block.kind)?.task;
+}
+
+/** The kinds of Aktionseffekt a block can have: move, shake and blink (every block), and those its kind adds (a code block: highlight). */
+export const COMMON_ACTION_EFFECT_TYPES: ActionEffectType[] = ["move", "shake", "blink"];
+export function actionEffectTypesOf(block: { kind: string }): ActionEffectType[] {
+  return [...COMMON_ACTION_EFFECT_TYPES, ...(descriptorOf(block.kind)?.actionEffectTypes ?? [])];
 }
 
 /** An event of a block that is its own (see OwnEventSpec), as it is now: its node's id, and for an event of an item the item. */

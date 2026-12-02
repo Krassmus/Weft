@@ -1665,7 +1665,7 @@ describe("the events of their own that a block gives its page (the descriptor's 
     expect(conditionNodeId("t")).toBe("condition:t");
     expect(isConditionEventId("condition:t")).toBe(true);
     expect(isConditionEventId("block-entrance:b1")).toBe(false);
-    expect(triggerableActionEventTypes().sort()).toEqual(["block-action-blink", "block-action-move", "block-action-shake"]);
+    expect(triggerableActionEventTypes().sort()).toEqual(["block-action-blink", "block-action-highlight", "block-action-move", "block-action-shake"]);
     for (const type of triggerableActionEventTypes()) expect(TRIGGERABLE_EVENT_TYPES.has(type), type).toBe(true);
     expect(TRIGGERABLE_EVENT_TYPES.has("variable-condition")).toBe(false);
     // The events a drag in the graph can reorder: Aufbau, Abbau, Aktionseffekt, the item of a list - nothing else.
@@ -2095,13 +2095,13 @@ describe("the events of their own that a block gives its page (the descriptor's 
       expect(look!.label(), type).not.toBe("");
     }
     // (And the events of the page: Aufbau, Abbau, the Aktionseffekte, the condition - see the next test - so that every type of the timeline has one.)
-    const all = ["quiz-fill-start", "quiz-submit", "quiz-submit-correct", "quiz-submit-incorrect", "video-start-auto", "video-start-manual", "video-stop-point", "video-resume", "video-end-loop", "video-end-stop", "block-entrance", "block-exit", "block-action-move", "block-action-shake", "block-action-blink", "button-click", "group-entrance", "group-exit", "list-item-entrance", "script-run", "revealer-open", "revealer-button", "variable-condition"];
+    const all = ["quiz-fill-start", "quiz-submit", "quiz-submit-correct", "quiz-submit-incorrect", "video-start-auto", "video-start-manual", "video-stop-point", "video-resume", "video-end-loop", "video-end-stop", "block-entrance", "block-exit", "block-action-move", "block-action-shake", "block-action-blink", "block-action-highlight", "button-click", "group-entrance", "group-exit", "list-item-entrance", "script-run", "revealer-open", "revealer-button", "variable-condition"];
     for (const type of all) expect(eventLookOf(type as never)?.label(), type).toBeTruthy();
   });
 
   it("have the colour they had before the descriptors named it, and the learner does the violet ones the graph lets happen at any time", () => {
     const violet = ["quiz-fill-start", "quiz-submit", "quiz-submit-correct", "quiz-submit-incorrect", "button-click", "revealer-button", "video-resume", "video-start-auto", "video-start-manual"];
-    const yellow = ["block-entrance", "block-exit", "group-entrance", "group-exit", "block-action-move", "block-action-shake", "block-action-blink", "list-item-entrance"];
+    const yellow = ["block-entrance", "block-exit", "group-entrance", "group-exit", "block-action-move", "block-action-shake", "block-action-blink", "block-action-highlight", "list-item-entrance"];
     const green = ["script-run", "variable-condition"];
     const blue = ["revealer-open", "video-stop-point", "video-end-loop", "video-end-stop"];
     for (const [color, types] of Object.entries({ violet, yellow, green, blue })) for (const type of types) expect(eventLookOf(type as never)?.color, type).toBe(color);
@@ -2137,6 +2137,7 @@ describe("the events of their own that a block gives its page (the descriptor's 
       "block-action-move": ["ui.action_move_event", undefined, "action-move"],
       "block-action-shake": ["ui.action_shake_event", undefined, "action-shake"],
       "block-action-blink": ["ui.action_blink_event", undefined, "action-blink"],
+      "block-action-highlight": ["ui.action_highlight_event", undefined, "action-highlight"],
       "variable-condition": ["ui.condition_event_label", undefined, "condition"],
     };
     for (const [type, [label, hint, icon]] of Object.entries(expected)) {

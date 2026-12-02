@@ -3582,6 +3582,16 @@ button.weft-timeline-node-icon:hover {
   -webkit-text-fill-color: transparent;
 }
 
+/* "Zeilennummern": the textarea leaves the room the numbers take in front of each line (see .weft-code-numbered in blocks/code/render.css). */
+.weft-code-numbered .weft-code-input {
+  box-sizing: border-box;
+  padding-left: calc(var(--weft-code-digits, 1) * 1ch + 1.2em);
+}
+
+.weft-code-numbered .weft-code-placeholder {
+  left: calc(var(--weft-code-digits, 1) * 1ch + 1.2em);
+}
+
 .weft-thumb-block-code {
   overflow: hidden;
 }
@@ -6202,6 +6212,55 @@ h2.weft-inspector-header {
 .weft-action-card-head select {
   flex: 1;
   min-width: 0;
+}
+
+/* The lines of a code block to choose from for an Aktionseffekt "Hervorhebung" (panels/ActionEffectsEditor.tsx). */
+.weft-line-picker {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--weft-border, rgba(128, 128, 128, 0.35));
+  border-radius: 6px;
+}
+
+.weft-line-pick {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.weft-line-pick:hover {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.weft-line-pick.is-on {
+  background: rgba(255, 200, 0, 0.28);
+}
+
+.weft-line-pick-n {
+  flex: none;
+  min-width: 2ch;
+  text-align: right;
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.weft-line-pick code {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font-size: 12px;
 }
 
 .weft-action-add {

@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { lineNumberDigits, splitCodeLines } from "../../../core/blocks/code/render.js";
+import { parseActionEventId } from "../../../core/blocks/registry";
 import { buildCodeThemeCss, codeThemeClass } from "../../../core/code/codeThemes";
 import { highlightCodeToHtml } from "../../../core/code/highlight";
 import { applyTab } from "../../../core/code/indent";
 import type { CodeBlock } from "../../../core/types";
 import { tr } from "../../../core/i18n/tr";
+import { useDocumentStore } from "../../../core/document/store";
+import { useActionEdit } from "../actionEdit";
 
 const THEME_STYLE_ID = "weft-code-themes";
 // How long after the last keystroke the typed code is committed to the document. Short enough that
@@ -26,6 +30,22 @@ export function ensureThemeStyles() {
  * width (cqw) so it scales with it - player.runtime.js writes the exact same thing. */
 export function codeFontSize(px: number): string {
   return `${+(px / 9.6).toFixed(3)}cqw`;
+}
+
+/** The lines of the "Hervorhebung" the author is working on (its card in the panel, or its event selected in the graph) - drawn on the canvas, the other
+ * lines faded, so they can be seen while they are chosen. Undefined: no such effect. */
+function useHighlightPreview(block: CodeBlock): number[] | undefined {
+  const selection = useDocumentStore((s) => s.selection);
+  const edited = useActionEdit();
+  let effectId: string | null = null;
+  if (selection?.type === "event") {
+    const action = parseActionEventId(selection.nodeId);
+    if (action?.blockId === block.id) effectId = action.effectId;
+  } else if (selection?.type === "block" && selection.blockId === block.id && edited.blockId === block.id) {
+    effectId = edited.effectId;
+  }
+  const effect = effectId ? block.actionEffects?.find((e) => e.id === effectId && e.type === "highlight") : undefined;
+  return effect?.lines;
 }
 
 /**
@@ -103,7 +123,9 @@ export function CodeView({
     pendingSelection.current = null;
   }, [draft]);
 
-  const html = useMemo(() => highlightCodeToHtml(draft, block.language), [draft, block.language]);
+  const preview = useHighlightPreview(block);
+  // One element per line (as the player draws it), for the numbers and the highlight; the text of all of them is the code, so the textarea still fits.
+  const html = useMemo(() => splitCodeLines(highlightCodeToHtml(draft, block.language), preview), [draft, block.language, preview]);
 
   function handleKeyDown(e: ReactKeyboardEvent<HTMLTextAreaElement>) {
     // Tab indents (as in any code editor) instead of moving focus out of the block: the selected
@@ -123,8 +145,8 @@ export function CodeView({
 
   return (
     <div
-      className={`weft-code ${codeThemeClass(block.theme)}${block.transparentBackground ? " weft-code-transparent" : ""}`} 
-      style={{ fontSize: codeFontSize(block.fontSize) }}
+      className={`weft-code ${codeThemeClass(block.theme)}${block.transparentBackground ? " weft-code-transparent" : ""}${block.lineNumbers ? " weft-code-numbered" : ""}${preview && preview.length > 0 ? " weft-code-dim" : ""}`}
+      style={{ fontSize: codeFontSize(block.fontSize), ...(block.lineNumbers ? ({ "--weft-code-digits": lineNumberDigits(draft) } as React.CSSProperties) : {}) }}
     >
       <div className="weft-code-stack">
         {/* The trailing newline keeps the last line's height identical to the textarea's, which always

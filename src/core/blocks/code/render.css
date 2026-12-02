@@ -28,3 +28,28 @@
 .weft-code.weft-code-transparent {
   background: transparent;
 }
+
+/* One element per line (render.js, splitCodeLines): it ends with the line break, so the text is the code's own. A line that is not highlighted fades
+   while a highlight (an Aktionseffekt) is on; --weft-code-fade is how long that takes. */
+.weft-code-line {
+  transition: opacity var(--weft-code-fade, 0ms) ease;
+}
+
+.weft-code-dim .weft-code-line:not(.weft-code-hl) {
+  opacity: 0.3;
+}
+
+/* "Zeilennummern": the number is the line's `data-n`, drawn in front of it, so it is no part of the text that is copied or that a textarea over it
+   (the editor's canvas) has to match - only its width is: the editor leaves that much room in the textarea (.weft-code-numbered in App.css). */
+.weft-code-numbered .weft-code-line::before {
+  content: attr(data-n);
+  display: inline-block;
+  box-sizing: content-box;
+  width: calc(var(--weft-code-digits, 1) * 1ch);
+  margin-right: 1.2em;
+  text-align: right;
+  opacity: 0.45;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}

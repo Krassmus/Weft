@@ -89,8 +89,9 @@ export interface BlockEffect {
 }
 
 /** What an Aktionseffekt does to its block between its Aufbau and its Abbau: it moves to a point (and may turn on the way), it shakes
- * once, or it blinks once. */
-export type ActionEffectType = "move" | "shake" | "blink";
+ * once, or it blinks once - or, for a code block only, it highlights lines of the code ("highlight"; the descriptor of a kind says which extra
+ * types it has: `actionEffectTypes`). */
+export type ActionEffectType = "move" | "shake" | "blink" | "highlight";
 
 /**
  * An Aktionseffekt of a block (see BaseBlock.actionEffects): something the block does while it is there, to move to another place or to
@@ -112,6 +113,10 @@ export interface ActionEffect {
   easing?: string;
   /** "move" only: how many degrees it turns on the way - clockwise when positive, counterclockwise when negative, and not limited. */
   rotation?: number;
+  /** "highlight" only (a code block): the lines to highlight, counted from 1, in ascending order. The other lines fade, and where the highlighted
+   * ones are out of sight the code scrolls to them (`durationMs` is how long both take). What it has done stays until the next highlight of the
+   * block; none (empty or absent) takes the highlight away: every line is as before. */
+  lines?: number[];
 }
 
 interface BaseBlock {
@@ -327,6 +332,8 @@ export interface CodeBlock extends BaseBlock {
   /** Drops the theme's background color (the text colors stay) so the slide shows through.
    * Optional only so a block saved before this field existed still loads - absent means false. */
   transparentBackground?: boolean;
+  /** Shows the number of each line at its left. Optional so a block saved before this field existed still loads - absent means false. */
+  lineNumbers?: boolean;
 }
 
 /** A TeX formula (rendered with KaTeX in display mode, so it may span several lines via a double backslash).
@@ -1045,6 +1052,7 @@ export type TimelineEventType =
   | "block-action-move"
   | "block-action-shake"
   | "block-action-blink"
+  | "block-action-highlight"
   | "button-click"
   | "group-entrance"
   | "group-exit"

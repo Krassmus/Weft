@@ -5,7 +5,7 @@ import type { EventTypeLook } from "./types";
 
 /**
  * How the editor shows the events that belong to the page, not to a kind of block: the Aufbau and the Abbau (every block and every group has them: the effects
- * are part of every block), the three Aktionseffekte of a block (move, shake, blink) and the condition of a variable that came true. They are named here, in the
+ * are part of every block), the Aktionseffekte of a block (move, shake, blink; highlight for code) and the condition of a variable that came true. They are named here, in the
  * same form as the `looks` of a descriptor's events. A trigger makes each of them happen (a condition has its own formula instead), so none has a hint.
  */
 export const pageEventLooks: Partial<Record<TimelineEventType, EventTypeLook>> = {
@@ -16,6 +16,7 @@ export const pageEventLooks: Partial<Record<TimelineEventType, EventTypeLook>> =
   "block-action-move": { label: () => tr("ui.action_move_event"), icon: "action-move", color: "yellow" },
   "block-action-shake": { label: () => tr("ui.action_shake_event"), icon: "action-shake", color: "yellow" },
   "block-action-blink": { label: () => tr("ui.action_blink_event"), icon: "action-blink", color: "yellow" },
+  "block-action-highlight": { label: () => tr("ui.action_highlight_event"), icon: "action-highlight", color: "yellow" },
   "variable-condition": { label: () => tr("ui.condition_event_label"), icon: "condition", color: "green" },
 };
 
@@ -60,10 +61,11 @@ export const actionEventSpec = {
   /** `action:<Block>:<Effekt>` (see OwnEventSpec.cliAlias). */
   cliAlias: "action",
   graphKind: "action" as GraphEventKind,
-  timelineTypes: { move: "block-action-move", shake: "block-action-shake", blink: "block-action-blink" } as const satisfies Record<ActionEffect["type"], TimelineEventType>,
+  timelineTypes: { move: "block-action-move", shake: "block-action-shake", blink: "block-action-blink", highlight: "block-action-highlight" } as const satisfies Record<ActionEffect["type"], TimelineEventType>,
   /** The words of the node: what the block does (`name`: what it is called in the graph). */
   label(type: ActionEffect["type"], name: string): string {
-    return tr(type === "move" ? "ui.action_moves" : type === "shake" ? "ui.action_shakes" : "ui.action_blinks", { n0: name });
+    const key = { move: "ui.action_moves", shake: "ui.action_shakes", blink: "ui.action_blinks", highlight: "ui.action_highlights" } as const;
+    return tr(key[type], { n0: name });
   },
 };
 

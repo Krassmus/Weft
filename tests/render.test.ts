@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { buttonLookStyle, renderButton } from "../src/core/blocks/button/render.js";
 import { renderChecker } from "../src/core/blocks/checker/render.js";
 import { clozeIsRight, renderCloze } from "../src/core/blocks/cloze/render.js";
-import { renderCode } from "../src/core/blocks/code/render.js";
+import { lineNumberDigits, renderCode, splitCodeLines } from "../src/core/blocks/code/render.js";
 import { renderIframe } from "../src/core/blocks/iframe/render.js";
 import { renderLanguage } from "../src/core/blocks/language/render.js";
 import { renderProgress } from "../src/core/blocks/progress/render.js";
@@ -2500,7 +2500,8 @@ describe.each(MODES)("a code block drawn for %s", (mode) => {
     const box = find(root, ".weft-code") as HTMLElement;
     expect(box.getAttribute("class")).toBe("weft-code weft-code-theme-monokai");
     expect(box.getAttribute("style")).toBe("font-size:1.354cqw;");
-    expect(find(root, ".weft-code > .weft-code-pre")?.innerHTML).toBe('<span class="hljs-keyword">let</span> x = 1;');
+    // (One element per line; the text in them is the code's own.)
+    expect(find(root, ".weft-code > .weft-code-pre")?.innerHTML).toBe('<span class="weft-code-line" data-n="1"><span class="hljs-keyword">let</span> x = 1;</span>');
     expect(root.childNodes.length).toBe(1);
   });
 
@@ -2524,7 +2525,7 @@ describe.each(MODES)("a code block drawn for %s", (mode) => {
     instance.update(props({ html: "<b>y</b>", theme: "nord", fontSize: 19.2, transparentBackground: true }));
     expect(find(root, ".weft-code")?.getAttribute("class")).toBe("weft-code weft-code-theme-nord weft-code-transparent");
     expect(find(root, ".weft-code")?.getAttribute("style")).toBe("font-size:2cqw;");
-    expect(find(root, ".weft-code-pre")?.innerHTML).toBe("<b>y</b>");
+    expect(find(root, ".weft-code-pre")?.innerHTML).toBe('<span class="weft-code-line" data-n="1"><b>y</b></span>');
     expect(root.querySelectorAll(".weft-code").length).toBe(1);
     instance.destroy();
     expect(root.childNodes.length).toBe(0);
@@ -2549,7 +2550,74 @@ describe.each(MODES)("a code block drawn for %s", (mode) => {
     const root = element();
     renderCode(root, props({ html: "" }), { mode });
     expect(find(root, ".weft-code-empty")).toBeNull();
-    expect(find(root, ".weft-code-pre")?.innerHTML).toBe("");
+    expect(find(root, ".weft-code-pre")?.textContent).toBe("");
+  });
+
+  it("can number its lines: the width of the column is told to the stylesheet, and the numbers are no part of the text", () => {
+    const root = element();
+    const instance = renderCode(root, props({ html: Array.from({ length: 12 }, (_, i) => `l${i}`).join("\n"), lineNumbers: true }), context());
+    const box = find(root, ".weft-code") as HTMLElement;
+    expect(box.getAttribute("class")).toBe("weft-code weft-code-theme-monokai weft-code-numbered");
+    expect(box.getAttribute("style")).toContain("--weft-code-digits");
+    expect(box.style.getPropertyValue("--weft-code-digits")).toBe("2");
+    expect(root.querySelectorAll(".weft-code-line").length).toBe(12);
+    expect(find(root, ".weft-code-line:nth-child(12)")?.getAttribute("data-n")).toBe("12");
+    expect(find(root, ".weft-code-pre")?.textContent).toBe(Array.from({ length: 12 }, (_, i) => `l${i}`).join("\n"));
+    instance.update(props({ lineNumbers: false }));
+    expect(find(root, ".weft-code")?.getAttribute("class")).toBe("weft-code weft-code-theme-monokai");
+  });
+
+  it("highlights lines (an Aktionseffekt): the others fade, it stays through a redraw, and none takes it away", () => {
+    const root = element();
+    const instance = renderCode(root, props({ html: "a\nb\nc\nd" }), context());
+    const box = find(root, ".weft-code") as HTMLElement;
+    const marked = () => [...root.querySelectorAll(".weft-code-hl")].map((line) => line.getAttribute("data-n"));
+    expect(box.classList.contains("weft-code-dim")).toBe(false);
+    instance.highlight([2, 3], 400);
+    expect(marked()).toEqual(["2", "3"]);
+    expect(box.classList.contains("weft-code-dim")).toBe(true);
+    expect(box.getAttribute("style")).toContain("--weft-code-fade:");
+    instance.update(props({ html: "a\nb\nc\nd", fontSize: 20 }));
+    expect(marked()).toEqual(["2", "3"]);
+    expect(box.classList.contains("weft-code-dim")).toBe(true);
+    instance.highlight([4], 0);
+    expect(marked()).toEqual(["4"]);
+    instance.highlight([], 400);
+    expect(marked()).toEqual([]);
+    expect(box.classList.contains("weft-code-dim")).toBe(false);
+    // (Lines the code does not have are ignored, and so are nonsense numbers.)
+    instance.highlight([0, -1, 99, 1], 100);
+    expect(marked()).toEqual(["1"]);
+  });
+});
+
+describe("the lines of a piece of highlighted code", () => {
+  it("are one element each, with the line break at the end of each but the last", () => {
+    expect(splitCodeLines("a\nb")).toBe('<span class="weft-code-line" data-n="1">a\n</span><span class="weft-code-line" data-n="2">b</span>');
+    expect(splitCodeLines("")).toBe('<span class="weft-code-line" data-n="1"></span>');
+    // (A line break at the end is an empty last line, as in an editor.)
+    expect(splitCodeLines("a\n")).toBe('<span class="weft-code-line" data-n="1">a\n</span><span class="weft-code-line" data-n="2"></span>');
+  });
+
+  it("close a highlighting span that runs on at the end of its line and open it again in the next", () => {
+    const html = '<span class="hljs-comment">/* a\nb */</span> x';
+    const lines = splitCodeLines(html);
+    expect(lines).toBe(
+      '<span class="weft-code-line" data-n="1"><span class="hljs-comment">/* a</span>\n</span>' +
+        '<span class="weft-code-line" data-n="2"><span class="hljs-comment">b */</span> x</span>',
+    );
+    // (Whatever the elements are, the text is the very text.)
+    const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
+    expect(text(lines)).toBe(text(html));
+  });
+
+  it("know the lines that are marked, and how many digits the numbers have", () => {
+    expect(splitCodeLines("a\nb\nc", [2])).toContain('class="weft-code-line weft-code-hl" data-n="2"');
+    expect(splitCodeLines("a\nb\nc", [2]).match(/weft-code-hl/g)?.length).toBe(1);
+    expect(lineNumberDigits("a")).toBe(1);
+    expect(lineNumberDigits(Array(9).fill("x").join("\n"))).toBe(1);
+    expect(lineNumberDigits(Array(10).fill("x").join("\n"))).toBe(2);
+    expect(lineNumberDigits(Array(100).fill("x").join("\n"))).toBe(3);
   });
 });
 

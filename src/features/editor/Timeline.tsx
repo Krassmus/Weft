@@ -54,6 +54,10 @@ const shakeActionIconSvg =
 const blinkActionIconSvg =
   '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#28497c" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="2.2" fill="#28497c" stroke="none"/><path d="M8 1.5 V3.5 M8 12.5 V14.5 M1.5 8 H3.5 M12.5 8 H14.5 M3.4 3.4 L4.8 4.8 M11.2 11.2 L12.6 12.6 M12.6 3.4 L11.2 4.8 M4.8 11.2 L3.4 12.6"/></svg>';
 
+// The Aktionseffekt "Hervorhebung" of a code block: three lines of text, the middle one marked.
+const highlightActionIconSvg =
+  '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#28497c" stroke-width="1.5" stroke-linecap="round"><path d="M2 3.5 H9 M2 12.5 H11" opacity="0.45"/><rect x="1" y="6" width="14" height="4" rx="1" fill="#28497c" stroke="none"/></svg>';
+
 // The cursor (cursor.svg) has its colour fixed in the file; the graph colours its icons itself (currentColor, see App.css). It is cut to its
 // drawing (the file has a margin around it) and drawn larger than the other icons (.weft-cursor-icon in App.css): at their size it is too small to read.
 const cursorIconSvg = cursorIconRaw
@@ -77,10 +81,11 @@ const ICONS: Record<EventIconName, string> = {
   gear: gearIconSvg,
   animation: animationIconSvg,
   "dashing-away": dashingAwayIconSvg,
-  // The three Aktionseffekte and the condition of a variable that came true: lines and a tick.
+  // The Aktionseffekte and the condition of a variable that came true: lines and a tick.
   "action-move": moveActionIconSvg,
   "action-shake": shakeActionIconSvg,
   "action-blink": blinkActionIconSvg,
+  "action-highlight": highlightActionIconSvg,
   condition: conditionIconSvg,
 };
 

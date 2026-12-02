@@ -21,6 +21,7 @@ export function CodeRenderView({ block, mode }: { block: CodeBlock; mode: CodeRe
     theme: CODE_THEMES.some((theme) => theme.id === block.theme) ? block.theme : DEFAULT_CODE_THEME,
     fontSize: block.fontSize,
     transparentBackground: !!block.transparentBackground,
+    lineNumbers: !!block.lineNumbers,
   };
   return <RenderHost render={renderCode} props={props} ctx={{ mode, text: () => tr("ui.enter_code") }} />;
 }

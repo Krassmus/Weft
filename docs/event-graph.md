@@ -397,4 +397,10 @@ und wenn sie fertig ist – bei einer Animation nach ihrer Dauer –, passiert d
      dort). Der Weg einer Bewegung wird
      auf der Folie wie ein Pfeil gezeichnet (`ActionEffect.path`: Versätze vom Startpunkt in Prozent der Folie; Zwischenstationen,
      durch die eine Kurve läuft; am Ende ein roter Punkt); `easing` ist eine CSS-Timing-Funktion, `rotation` die Drehung in Grad.
+     Ein **Code-Block** hat außerdem die **Hervorhebung** (`type: "highlight"`, Knotentyp `block-action-highlight`, gelb; nur dieser Block hat sie, die Art
+     nennt der Descriptor in `actionEffectTypes`, `actionEffectTypesOf` in der Registry): `lines` sind die Zeilen (ab 1 gezählt), die hervorgehoben werden. Beim
+     Ereignis werden alle anderen Zeilen in `durationMs` blasser (Deckkraft 0,3), und liegen die hervorgehobenen außerhalb des sichtbaren Teils, scrollt der Code
+     dorthin (alle in die Mitte, wenn sie hineinpassen, sonst die erste nach oben) - das macht `highlight()` der Instanz von `blocks/code/render.js`, die der Player
+     aufruft. Die Hervorhebung bleibt, bis die nächste kommt; eine ohne Zeilen hebt sie auf. Im Editor wählt man die Zeilen in der Karte des Effekts (die Folie
+     zeigt sie dabei schon blasser) - und `lineNumbers` des Code-Blocks zeigt die Zeilennummern.
    - Der Graph zeigt jetzt jeden gespeicherten Trigger (vorher nur den ersten eines Events).

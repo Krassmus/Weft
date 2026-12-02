@@ -16,13 +16,15 @@ Beide Apps gehen über den App Store. Dieses Dokument beschreibt, was dafür im 
 
 ## Mac: bauen
 
+Die Mac-App ist ein **Universal-Binary** (Apple Silicon und Intel in einer App, `--target universal-apple-darwin`); dafür braucht der Bau-Rechner einmal das Rust-Ziel für Intel: `rustup target add x86_64-apple-darwin`. Das Skript zeigt nach dem Bau mit `lipo -archs` die enthaltenen Prozessorarten (`x86_64 arm64`). Den Intel-Teil auf einem Apple-Silicon-Mac probiert man unter Rosetta: `arch -x86_64 …/Weft.app/Contents/MacOS/weft`. Die Mindestversion ist macOS 12.0.
+
 Zum Ausprobieren der Sandbox auf diesem Mac (nicht hochladbar, ad-hoc signiert):
 
 ```bash
 npm run mac:appstore:test
 ```
 
-Die App läuft dann in ihrem eigenen Container (`~/Library/Containers/eu.townwork.weft`). Ihre Meldungen sieht man, wenn man `src-tauri/target/release/bundle/macos/Weft.app/Contents/MacOS/weft` im Terminal startet („sandbox: access to N files and folders restored“).
+Die App läuft dann in ihrem eigenen Container (`~/Library/Containers/eu.townwork.weft`). Ihre Meldungen sieht man, wenn man `src-tauri/target/universal-apple-darwin/release/bundle/macos/Weft.app/Contents/MacOS/weft` im Terminal startet („sandbox: access to N files and folders restored“).
 
 Für den Store, signiert:
 
@@ -33,7 +35,7 @@ export WEFT_PROVISIONING_PROFILE=~/Downloads/Weft_Mac_App_Store.provisionprofile
 npm run mac:appstore
 ```
 
-Das ergibt `src-tauri/target/release/bundle/macos/Weft-<version>.pkg`, das mit der App **Transporter** hochgeladen wird. Die genauen Namen der Zertifikate zeigt `security find-identity -v`.
+Das ergibt `src-tauri/target/universal-apple-darwin/release/bundle/macos/Weft-<version>.pkg`, das mit der App **Transporter** hochgeladen wird. Die genauen Namen der Zertifikate zeigt `security find-identity -v`.
 
 ## Im Apple-Konto (einmalig, nur der Kontoinhaber kann das)
 
@@ -46,7 +48,7 @@ Das ergibt `src-tauri/target/release/bundle/macos/Weft-<version>.pkg`, das mit d
 
 ## Vor jedem Upload
 
-- Das Mac-Paket trägt seine Build-Nummer in `src-tauri/tauri.macos-appstore.conf.json` (`bundle.macOS.bundleVersion`, derzeit `1.0.2`: die Version bleibt `1.0.0`); bei jedem weiteren Upload erhöhen.
+- Das Mac-Paket trägt seine Build-Nummer in `src-tauri/tauri.macos-appstore.conf.json` (`bundle.macOS.bundleVersion`, derzeit `1.0.3`: die Version bleibt `1.0.0`); bei jedem weiteren Upload erhöhen.
 - Die **Version** (`package.json`, `tauri.conf.json`, `Cargo.toml`, iOS `project.yml` und `Info.plist`) und die **Build-Nummer**: Jeder Upload braucht eine Build-Nummer, die höher ist als jede zuvor hochgeladene. Für den Mac ist das `CFBundleVersion` (bei Tauri `bundle.macOS.bundleVersion`), für das iPad `bundle.iOS.bundleVersion` in `src-tauri/tauri.ios.conf.json`, dazu gleich `CFBundleVersion` in `Info.plist`/`project.yml` (derzeit `1.0.1`). Die erste Einreichung ist `1.0.0` (Version und Build-Nummer); danach muss die Build-Nummer bei jedem Upload steigen (zum Beispiel `1.0.1`, auch wenn die Version `1.0.0` bleibt).
 - `npm test` und `npx tsc --noEmit -p .`.
 

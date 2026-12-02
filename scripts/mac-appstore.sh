@@ -1,10 +1,11 @@
 #!/bin/sh
 # The Mac App Store version of the desktop app: the App Sandbox (src-tauri/appstore/Entitlements.plist), no command line tool inside, a
-# privacy manifest, the category "Education" (src-tauri/tauri.macos-appstore.conf.json).
+# privacy manifest, the category "Education" (src-tauri/tauri.macos-appstore.conf.json). One app for both kinds of Mac (a universal binary: Apple
+# silicon and Intel) - it needs the Rust target for Intel once: `rustup target add x86_64-apple-darwin`.
 #
 #   npm run mac:appstore:test     the sandboxed app with an ad hoc signature, to try on THIS Mac (it runs in its own container,
 #                                 ~/Library/Containers/eu.townwork.weft) - cannot be uploaded
-#   npm run mac:appstore          signed for the store: src-tauri/target/release/bundle/macos/Weft-<version>.pkg, to upload with the
+#   npm run mac:appstore          signed for the store: src-tauri/target/universal-apple-darwin/release/bundle/macos/Weft-<version>.pkg, to upload with the
 #                                 app "Transporter" (or `xcrun altool --upload-package`)
 #
 # The signed version needs three things from the developer account (developer.apple.com > Certificates, Identifiers & Profiles):
@@ -17,7 +18,9 @@ MODE="${1:-}"
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 OUT="$ROOT/src-tauri/target/appstore"
-APP="$ROOT/src-tauri/target/release/bundle/macos/Weft.app"
+TARGET="universal-apple-darwin"
+BUNDLE="$ROOT/src-tauri/target/$TARGET/release/bundle/macos"
+APP="$BUNDLE/Weft.app"
 mkdir -p "$OUT"
 
 case "$MODE" in
@@ -46,9 +49,12 @@ JSON
     ;;
 esac
 
+rustup target list --installed | grep -q '^x86_64-apple-darwin$' || { echo "The Rust target for Intel Macs is missing: rustup target add x86_64-apple-darwin" >&2; exit 1; }
 rm -rf "$APP"
-npx tauri build --bundles app -c "$ROOT/src-tauri/tauri.macos-appstore.conf.json" -c "$OUT/extra.conf.json"
+npx tauri build --target "$TARGET" --bundles app -c "$ROOT/src-tauri/tauri.macos-appstore.conf.json" -c "$OUT/extra.conf.json"
 
+echo "--- architectures"
+lipo -archs "$APP/Contents/MacOS/weft"
 echo "--- signature"
 codesign --verify --deep --strict --verbose=2 "$APP"
 echo "--- entitlements"
@@ -56,7 +62,7 @@ codesign -d --entitlements - "$APP" 2>/dev/null | sed -n '1,40p'
 
 if [ "$MODE" = "release" ]; then
   VERSION="$(node -p "require('./package.json').version")"
-  PKG="$ROOT/src-tauri/target/release/bundle/macos/Weft-$VERSION.pkg"
+  PKG="$BUNDLE/Weft-$VERSION.pkg"
   rm -f "$PKG"
   productbuild --component "$APP" /Applications --sign "$WEFT_INSTALLER_IDENTITY" "$PKG"
   echo "--- $PKG"

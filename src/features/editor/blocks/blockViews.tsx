@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import type { Block, ButtonBlock, CheckerBlock, ClozeBlock, GalleryBlock, IframeBlock, LanguageBlock, LinkBlock, ListBlock, MatchingBlock, ProgressBlock, QuizBlock, RevealerBlock, SortBlock, SolutionBlock, TextBlock } from "../../../core/types";
+import type { Block, ButtonBlock, CheckerBlock, ClozeBlock, GalleryBlock, IframeBlock, ImageSliderBlock, LanguageBlock, LinkBlock, ListBlock, MatchingBlock, ProgressBlock, QuizBlock, RevealerBlock, SortBlock, SolutionBlock, TextBlock } from "../../../core/types";
 import { ButtonView } from "./ButtonView";
 import { CheckerCanvas } from "./CheckerCanvas";
 import { CheckerView } from "./CheckerView";
 import { ClozeView } from "./ClozeView";
 import { GalleryCanvas } from "./GalleryCanvas";
 import { GalleryView } from "./GalleryView";
+import { ImageSliderView } from "./ImageSliderView";
 import { IframeView } from "./IframeView";
 import { LanguageView } from "./LanguageView";
 import { LinkView } from "./LinkView";
@@ -56,6 +57,13 @@ const solutionView: BlockViewSpec<SolutionBlock> = {
 const galleryView: BlockViewSpec<GalleryBlock> = {
   View: ({ block }) => <GalleryView block={block} />,
   Canvas: ({ block, selected }) => <GalleryCanvas block={block} selected={selected} />,
+  freelyMovable: true,
+};
+
+const imageSliderView: BlockViewSpec<ImageSliderBlock> = {
+  View: ({ block, lang, defaultLang, mode }) => <ImageSliderView block={block} lang={lang} defaultLang={defaultLang} mode={mode} />,
+  // (A selected image slider can be used - its sliders moved - like in the player; before that a press on it moves the block.)
+  Canvas: ({ block, lang, defaultLang, selected }) => <ImageSliderView block={block} lang={lang} defaultLang={defaultLang} mode="edit" interactive={selected} />,
   freelyMovable: true,
 };
 
@@ -144,6 +152,7 @@ const sortView: BlockViewSpec<SortBlock> = {
 const VIEWS: Partial<Record<Block["kind"], BlockViewSpec<never>>> = {
   solution: solutionView as BlockViewSpec<never>,
   gallery: galleryView as BlockViewSpec<never>,
+  imageslider: imageSliderView as BlockViewSpec<never>,
   iframe: iframeView as BlockViewSpec<never>,
   link: linkView as BlockViewSpec<never>,
   progress: progressView as BlockViewSpec<never>,

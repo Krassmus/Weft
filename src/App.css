@@ -3467,6 +3467,99 @@ button.weft-timeline-node-icon:hover {
   margin: 0;
 }
 
+/* ---- The window of an image slider's fixed points (panels/ImageSliderEditor.tsx) ---- */
+
+.weft-imgpoints-dialog {
+  width: min(960px, 96vw);
+}
+
+.weft-imgpoints-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.weft-imgpoints-caption {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: var(--weft-text-muted, inherit);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The pane shrinks to the picture, so that the points' percentages are the picture's. */
+.weft-imgpoints-pane {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  border: 1px solid var(--weft-border);
+  border-radius: var(--weft-radius-sm);
+  user-select: none;
+}
+
+.weft-imgpoints-pane img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+}
+
+.weft-imgpoints-marker {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font: 700 12px/20px system-ui, sans-serif;
+  text-align: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.weft-imgpoints-marker.is-1 {
+  background: #dc2626;
+}
+
+.weft-imgpoints-marker.is-2 {
+  background: #16a34a;
+}
+
+.weft-imgpoints-marker.is-3 {
+  background: #2563eb;
+}
+
+.weft-imgpoints-marker:active {
+  cursor: grabbing;
+}
+
+.weft-imgpoints-preview {
+  height: 300px;
+  container-type: size;
+  /* (The slider is drawn for a light slide: here it stands on the dark window.) */
+  --slide-line-strong: rgba(255, 255, 255, 0.3);
+  --slide-muted: rgba(255, 255, 255, 0.7);
+}
+
+.weft-imgpoints-preview .weft-render-host {
+  font-size: 14px;
+}
+
+.weft-hint.is-warning {
+  color: #b45309;
+}
+
+.weft-imgpoints-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
 /* ---- Layout overview in the sidebar (Sidebar.tsx's LayoutList), shown while editing a layout ---- */
 
 .weft-node-layout {
@@ -7197,6 +7290,11 @@ h2.weft-inspector-header {
   font-size: 16px;
   font-size: 1.7cqw;
   pointer-events: none;
+}
+
+/* ... except where it is used on the canvas (a selected image slider: its sliders are moved). A press that is not on a slider still goes on to the block. */
+.weft-render-host.is-interactive {
+  pointer-events: auto;
 }
 
 /* Picture files dragged over a place that adds them to a gallery: the side panel while a gallery is selected, and the gallery on the slide. */

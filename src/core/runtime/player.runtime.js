@@ -1833,7 +1833,7 @@
   // may only be left by its own buttons can't be tapped through either.
   var TAP_INTERACTIVE =
     "a, button, input, select, textarea, label, summary, video, audio, iframe, [contenteditable], [role='button']," +
-    ".weft-block-quiz, .weft-block-matching, .weft-block-sort, .weft-block-gallery, .weft-matching-lightbox, .weft-block-revealer, .weft-files, .weft-block-language, .weft-block-iframe, .weft-debug";
+    ".weft-block-quiz, .weft-block-matching, .weft-block-sort, .weft-block-gallery, .weft-block-imageslider, .weft-matching-lightbox, .weft-block-revealer, .weft-files, .weft-block-language, .weft-block-iframe, .weft-debug";
   var lastTapAdvanceAt = 0;
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || module.keyboardNavigationEnabled === false) return;
@@ -3429,6 +3429,35 @@
     return (t && t.items && t.items[item.id] !== undefined ? t.items[item.id] : item.caption) || "";
   }
 
+  // ---- ImageSliderBlock ("Bild-Slider"): pictures laid over each other, each further one cut off by a slider of its own (renderImageSlider, blocks/imageslider/render.js,
+  // inlined ahead of this file, draws it and does the sliding). The captions are the labels of the sliders, in the language the learner works in. No events, nothing to answer.
+  function imageSliderProps(block) {
+    var t = currentTranslation(block);
+    return {
+      items: block.items
+        .filter(function (item) {
+          return item.assetId;
+        })
+        .map(function (item) {
+          return { id: item.id, src: assetSrc(item.assetId), label: (t && t.items && t.items[item.id] !== undefined ? t.items[item.id] : item.caption) || "", points: item.points };
+        }),
+    };
+  }
+
+  function renderImageSliderBlock(block) {
+    var wrap = el("div", { class: "weft-block weft-block-imageslider", "data-weft-block": block.id, style: positionStyle(block.position) });
+    var instance = renderImageSlider(wrap, imageSliderProps(block), {
+      mode: "play",
+      picture: function (n, total) {
+        return uiStringWith("galleryPicture", { n: n, total: total });
+      },
+    });
+    languageRefreshers.push(function () {
+      instance.update(imageSliderProps(block));
+    });
+    return wrap;
+  }
+
   function renderGalleryBlock(block) {
     var wrap = el("div", { class: "weft-block weft-block-gallery", "data-weft-block": block.id, style: positionStyle(block.position) });
     var items = block.items.filter(function (item) {
@@ -3786,7 +3815,7 @@
       }
       return el("div", { class: "weft-block weft-block-script", style: "display:none;" }, []);
     }
-    var wrap = block.kind === "progress" ? renderProgressBlock(block) : block.kind === "cloze" ? renderClozeBlock(block) : block.kind === "checker" ? renderCheckerBlock(block) : block.kind === "solution" ? renderSolutionBlock(block) : block.kind === "matching" ? renderMatchingBlock(block) : block.kind === "sort" ? renderSortBlock(block) : block.kind === "gallery" ? renderGalleryBlock(block) : block.kind === "quiz" ? renderQuizBlock(block) : block.kind === "button" ? renderButtonBlock(block) : block.kind === "link" ? renderLinkBlock(block) : block.kind === "revealer" ? renderRevealerBlock(block) : renderStaticBlock(block, page);
+    var wrap = block.kind === "progress" ? renderProgressBlock(block) : block.kind === "cloze" ? renderClozeBlock(block) : block.kind === "checker" ? renderCheckerBlock(block) : block.kind === "solution" ? renderSolutionBlock(block) : block.kind === "matching" ? renderMatchingBlock(block) : block.kind === "sort" ? renderSortBlock(block) : block.kind === "gallery" ? renderGalleryBlock(block) : block.kind === "imageslider" ? renderImageSliderBlock(block) : block.kind === "quiz" ? renderQuizBlock(block) : block.kind === "button" ? renderButtonBlock(block) : block.kind === "link" ? renderLinkBlock(block) : block.kind === "revealer" ? renderRevealerBlock(block) : renderStaticBlock(block, page);
     applyBlockEffects(wrap, block, page);
     applyActionEffects(wrap, block);
     if (block.kind === "list" && wrap.weftListItems) applyListItemEffects(block, wrap.weftListItems);

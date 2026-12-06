@@ -39,6 +39,8 @@ import sortRenderSource from "../blocks/sort/render.js?raw";
 import sortCss from "../blocks/sort/render.css?raw";
 import codeRenderSource from "../blocks/code/render.js?raw";
 import codeCss from "../blocks/code/render.css?raw";
+import imageSliderRenderSource from "../blocks/imageslider/render.js?raw";
+import imageSliderCss from "../blocks/imageslider/render.css?raw";
 import texRenderSource from "../blocks/tex/render.js?raw";
 import texCss from "../blocks/tex/render.css?raw";
 import playerRuntimeSource from "./player.runtime.js?raw";
@@ -137,6 +139,7 @@ ${licenseHead(module)}
 <style>${matchingCss}</style>
 <style>${sortCss}</style>
 <style>${codeCss}</style>
+<style>${imageSliderCss}</style>
 <style>${texCss}</style>
 <style>${playerRuntimeCss}</style>
 <style>${fontFaceCss}</style>
@@ -178,6 +181,7 @@ ${codeThemeIds.size > 0 ? `<style>${buildCodeThemeCss(codeThemeIds)}</style>\n` 
 <script>${matchingRenderSource.replace(/^export /gm, "")}</script>
 <script>${sortRenderSource.replace(/^export /gm, "")}</script>
 <script>${codeRenderSource.replace(/^export /gm, "")}</script>
+<script>${imageSliderRenderSource.replace(/^export /gm, "")}</script>
 <script>${texRenderSource.replace(/^export /gm, "")}</script>
 <script>${playerRuntimeSource}</script>
 </body>

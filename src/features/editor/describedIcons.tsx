@@ -20,4 +20,14 @@ export const DESCRIBED_ICONS: Partial<Record<Block["kind"], ReactNode>> = {
       <circle cx="14" cy="19" r="0.9" fill="currentColor" stroke="none" />
     </>
   ),
+  imageslider: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="1.6" />
+      <path d="M12 4v12" />
+      <path d="M3 13l3.4-3.4 2.6 2.6" />
+      <path d="M12 12.5l2.6-2.6L21 16" />
+      <path d="M4 20h16" />
+      <circle cx="12" cy="20" r="1.5" fill="currentColor" stroke="none" />
+    </>
+  ),
 };

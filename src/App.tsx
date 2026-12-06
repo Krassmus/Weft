@@ -25,6 +25,7 @@ import "./core/blocks/revealer/render.css";
 import "./core/blocks/matching/render.css";
 import "./core/blocks/sort/render.css";
 import "./core/blocks/code/render.css";
+import "./core/blocks/imageslider/render.css";
 import "./core/blocks/tex/render.css";
 import "./App.css";
 

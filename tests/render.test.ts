@@ -6,6 +6,7 @@ import { renderChecker } from "../src/core/blocks/checker/render.js";
 import { clozeIsRight, renderCloze } from "../src/core/blocks/cloze/render.js";
 import { lineNumberDigits, renderCode, splitCodeLines } from "../src/core/blocks/code/render.js";
 import { renderIframe } from "../src/core/blocks/iframe/render.js";
+import { affineFromPoints, imageSliderTransform, renderImageSlider } from "../src/core/blocks/imageslider/render.js";
 import { renderLanguage } from "../src/core/blocks/language/render.js";
 import { renderProgress } from "../src/core/blocks/progress/render.js";
 import { linkHref, renderLink } from "../src/core/blocks/link/render.js";
@@ -91,7 +92,7 @@ const ICONS = {
 };
 
 /** Every render.js there is must be run here: this is the list of what is run (a new one fails the test below until it is added). */
-const RENDERERS = ["solution", "iframe", "link", "progress", "language", "checker", "button", "text", "list", "cloze", "quiz", "revealer", "matching", "sort", "shape", "arrow", "code", "tex"];
+const RENDERERS = ["solution", "iframe", "link", "progress", "language", "checker", "button", "text", "list", "cloze", "quiz", "revealer", "matching", "sort", "shape", "arrow", "code", "tex", "imageslider"];
 
 describe("the render functions", () => {
   it("are all tested here", () => {
@@ -108,7 +109,7 @@ describe("the render functions", () => {
     const inlined = source.replace(/^export /gm, "");
     expect(inlined).not.toMatch(/\bexport\b\s+(function|var|const|let|default)/);
     // The way the page has it: a script of its own that leaves the function there for the player after it.
-    const name = { solution: "renderSolution", iframe: "renderIframe", link: "renderLink", progress: "renderProgress", language: "renderLanguage", checker: "renderChecker", button: "renderButton", text: "renderText", list: "renderList", cloze: "renderCloze", quiz: "renderQuiz", revealer: "renderRevealer", matching: "renderMatching", sort: "renderSort", shape: "renderShape", arrow: "renderArrow", code: "renderCode", tex: "renderTex" }[kind];
+    const name = { solution: "renderSolution", iframe: "renderIframe", link: "renderLink", progress: "renderProgress", language: "renderLanguage", checker: "renderChecker", button: "renderButton", text: "renderText", list: "renderList", cloze: "renderCloze", quiz: "renderQuiz", revealer: "renderRevealer", matching: "renderMatching", sort: "renderSort", shape: "renderShape", arrow: "renderArrow", code: "renderCode", tex: "renderTex", imageslider: "renderImageSlider" }[kind];
     expect(new Function(`${inlined}; return typeof ${name};`)()).toBe("function");
   });
 });
@@ -2794,5 +2795,111 @@ describe.each(MODES)("a formula drawn for %s", (mode) => {
     expect(find(root, ".weft-edit-block-placeholder")).toBeNull();
     expect(find(root, ".weft-tex")).not.toBeNull();
     vi.unstubAllGlobals();
+  });
+});
+
+// ---- the image slider ---------------------------------------------------------------------------------------------------------------------
+
+describe("what an image slider works out", () => {
+  const P = (x: number, y: number) => ({ x, y });
+  const apply = (m: number[], p: { x: number; y: number }) => ({ x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] });
+
+  it("takes three points onto three points - shifted, turned, stretched", () => {
+    const from = [P(0.25, 0.25), P(0.75, 0.25), P(0.5, 0.75)];
+    const to = [P(0.1, 0.4), P(0.5, 0.35), P(0.3, 0.9)];
+    const m = affineFromPoints(from, to) as number[];
+    expect(m).not.toBeNull();
+    from.forEach((p, i) => {
+      const got = apply(m, p);
+      expect(got.x).toBeCloseTo(to[i].x, 9);
+      expect(got.y).toBeCloseTo(to[i].y, 9);
+    });
+  });
+
+  it("is the identity where both sets of points are the same, and a pure shift/zoom where they are", () => {
+    const from = [P(0, 0), P(1, 0), P(0, 1)];
+    expect(affineFromPoints(from, from)?.map((v) => Math.round(v * 1e9) / 1e9)).toEqual([1, 0, 0, 1, 0, 0]);
+    // twice as large, shifted by (5, 7)
+    expect(affineFromPoints(from, [P(5, 7), P(7, 7), P(5, 9)])?.map((v) => Math.round(v * 1e9) / 1e9)).toEqual([2, 0, 0, 2, 5, 7]);
+  });
+
+  it("has no map where the points lie on one line", () => {
+    expect(affineFromPoints([P(0, 0), P(0.5, 0.5), P(1, 1)], [P(0, 0), P(1, 0), P(0, 1)])).toBeNull();
+    expect(affineFromPoints([P(0.2, 0.2), P(0.2, 0.2), P(0.9, 0.1)], [P(0, 0), P(1, 0), P(0, 1)])).toBeNull();
+  });
+
+  it("makes the CSS matrix of a picture of a size - none for points on a line, the default points where there are none", () => {
+    expect(imageSliderTransform(undefined, undefined, 200, 100)).toBe("matrix(1,0,0,1,0,0)");
+    expect(imageSliderTransform([P(0.1, 0.1), P(0.2, 0.2), P(0.3, 0.3)], undefined, 200, 100)).toBeNull();
+    // (the points are fractions of the picture: 100 px wide, 100 px high -> 200 x 100 px of the frame)
+    expect(imageSliderTransform([P(0, 0), P(1, 0), P(0, 1)], [P(0, 0), P(0.5, 0), P(0, 1)], 200, 100)).toBe("matrix(0.5,0,0,1,0,0)");
+  });
+});
+
+describe.each(MODES)("an image slider drawn for %s", (mode) => {
+  const item = (id: string, src: string, label = "") => ({ id, src, label });
+  const props = (items = [item("a", "a.png", "Alt"), item("b", "b.png", "Neu"), item("c", "c.png", "")]) => ({ items });
+  const context = () => ({ mode, picture: (n: number, total: number) => `Bild ${n} von ${total}` });
+  const key = (target: Element, name: string) => target.dispatchEvent(Object.assign(new window.Event("keydown", { bubbles: true, cancelable: true }), { key: name }));
+  const clipOf = (root: Element, k: number) => root.querySelectorAll(".weft-imgslider-clip")[k].getAttribute("style") ?? "";
+
+  it("is the first picture with every further one over it and a slider for each", () => {
+    const root = element();
+    renderImageSlider(root, props(), context());
+    expect(root.querySelectorAll(".weft-imgslider-image").length).toBe(1);
+    expect(find(root, ".weft-imgslider-image")?.getAttribute("src")).toBe("a.png");
+    expect(root.querySelectorAll(".weft-imgslider-clip").length).toBe(2);
+    expect(root.querySelectorAll(".weft-imgslider-row").length).toBe(2);
+    expect(root.querySelectorAll('[role="slider"]').length).toBe(2);
+    // (A slider is named by its caption, else by the number of the picture.)
+    expect(root.querySelectorAll('[role="slider"]')[0].getAttribute("aria-label")).toBe("Neu");
+    expect(root.querySelectorAll('[role="slider"]')[1].getAttribute("aria-label")).toBe("Bild 3 von 3");
+  });
+
+  it(mode === "thumbnail" || mode === "print" ? "shows half of every further picture (a picture of what the learner sees) and cannot be used" : "starts with nothing of the further pictures seen, and a key moves a slider", () => {
+    const root = element();
+    renderImageSlider(root, props(), context());
+    const handle = root.querySelectorAll('[role="slider"]')[0];
+    if (mode === "thumbnail" || mode === "print") {
+      expect(clipOf(root, 0)).toContain("inset(0 50% 0 0)");
+      expect(handle.getAttribute("aria-valuenow")).toBe("50");
+      expect(handle.getAttribute("tabindex")).toBe("-1");
+      key(handle, "ArrowRight");
+      expect(clipOf(root, 0)).toContain("inset(0 50% 0 0)");
+    } else {
+      expect(clipOf(root, 0)).toContain("inset(0 100% 0 0)");
+      expect(handle.getAttribute("aria-valuenow")).toBe("0");
+      key(handle, "ArrowRight");
+      expect(handle.getAttribute("aria-valuenow")).toBe("5");
+      expect(clipOf(root, 0)).toContain("inset(0 95% 0 0)");
+      // (The other slider is its own.)
+      expect(clipOf(root, 1)).toContain("inset(0 100% 0 0)");
+      key(handle, "End");
+      expect(clipOf(root, 0)).toContain("inset(0 0% 0 0)");
+      key(handle, "ArrowRight");
+      expect(handle.getAttribute("aria-valuenow")).toBe("100");
+      key(handle, "Home");
+      expect(handle.getAttribute("aria-valuenow")).toBe("0");
+    }
+  });
+
+  it("leaves out a picture without a file, keeps the sliders where they were when it is drawn again, and goes away", () => {
+    const root = element();
+    const instance = renderImageSlider(root, props([item("a", "a.png"), item("x", ""), item("b", "b.png", "Neu")]), context());
+    expect(root.querySelectorAll(".weft-imgslider-row").length).toBe(1);
+    if (mode === "play" || mode === "edit") key(root.querySelector('[role="slider"]') as Element, "End");
+    instance.update(props([item("a", "a.png"), item("b", "b.png", "Neu"), item("c", "c.png")]));
+    expect(root.querySelectorAll(".weft-imgslider-row").length).toBe(2);
+    if (mode === "play" || mode === "edit") expect(clipOf(root, 0)).toContain("inset(0 0% 0 0)");
+    instance.destroy();
+  });
+
+  it("is an empty box for fewer than one picture, and a plain picture for one", () => {
+    const root = element();
+    renderImageSlider(root, props([]), context());
+    expect(root.querySelectorAll(".weft-imgslider-image").length).toBe(0);
+    renderImageSlider(root, props([item("a", "a.png")]), context());
+    expect(root.querySelectorAll(".weft-imgslider-image").length).toBe(1);
+    expect(root.querySelectorAll(".weft-imgslider-row").length).toBe(0);
   });
 });

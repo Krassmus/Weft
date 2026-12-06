@@ -689,6 +689,40 @@ export interface GalleryBlock extends BaseBlock {
   translations?: Record<string, BlockTranslation>;
 }
 
+/** A point in a picture, as a fraction of the picture's width and height (0..1, from the top left). */
+export interface ImagePoint {
+  x: number;
+  y: number;
+}
+
+/**
+ * One picture of an image slider (ImageSliderBlock): its file, a caption (the label of its slider) and - for every picture but the first -
+ * the three fixed points that say how it is laid over the first one (see ImageSliderBlock.points).
+ */
+export interface ImageSliderItem {
+  id: UUID;
+  /** The picture: its asset (null: none chosen yet). */
+  assetId: UUID | null;
+  /** The label of the picture's slider (and of the background, the first picture). Empty: none. Translatable (BlockTranslation.items). */
+  caption: string;
+  /** Where the three fixed points lie in this picture. Absent: the points of DEFAULT_IMAGE_POINTS. */
+  points?: [ImagePoint, ImagePoint, ImagePoint];
+}
+
+/**
+ * An image slider ("Bild-Slider"): two or more pictures laid over each other. The first is the background; each further one lies over it and
+ * is cut off at the right - a slider under the picture (one for each further picture, one below the other) moves that edge from the left (nothing
+ * of the picture is seen) to the right (all of it). Every picture has three fixed points (`points`); the pictures are stretched, shifted and turned so
+ * that the fixed points of each lie on those of the first one - aerial photographs taken from different places or at a different zoom then lie
+ * exactly over each other. Lives on pages only; it has no events and nothing to answer.
+ */
+export interface ImageSliderBlock extends BaseBlock {
+  kind: "imageslider";
+  items: ImageSliderItem[];
+  /** Other languages' wording: the captions by item id (BlockTranslation.items). */
+  translations?: Record<string, BlockTranslation>;
+}
+
 /** How a button looks (ButtonBlock.appearance). Lengths are cqw (percent of the slide's width). A part that is missing is what the
  * module's look gives it (the accent colour for the background and the border, see WeftModule.accentColor) and the defaults of
  * DEFAULT_BUTTON_APPEARANCE (core/document/buttonAppearance.ts). The colour of the letters is part of the label. */
@@ -942,7 +976,7 @@ export interface LinkBlock extends BaseBlock {
  * - unlike Quiz - both are allowed in a Layout, letting an author bake e.g. one consistent
  * background shape or "Weiter" button into every slide of that layout. */
 export type StaticBlock = TextBlock | PlaceholderBlock | ListBlock | LanguageBlock | ProgressBlock | CodeBlock | TexBlock | ImageBlock | VideoBlock | AudioBlock | RevealerBlock | IframeBlock | ButtonBlock | LinkBlock | ShapeBlock | ArrowBlock | FilesBlock;
-export type Block = StaticBlock | QuizBlock | ClozeBlock | CheckerBlock | SolutionBlock | MatchingBlock | SortBlock | GalleryBlock | ScriptBlock;
+export type Block = StaticBlock | QuizBlock | ClozeBlock | CheckerBlock | SolutionBlock | MatchingBlock | SortBlock | GalleryBlock | ImageSliderBlock | ScriptBlock;
 
 /** A block as it's first made, before it has been put somewhere (and so given its `order`). */
 export type NewBlock = Block extends infer B ? (B extends Block ? Omit<B, "order"> : never) : never;

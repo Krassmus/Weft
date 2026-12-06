@@ -9,6 +9,7 @@ import { checkerBlock } from "./checker/descriptor";
 import { clozeBlock } from "./cloze/descriptor";
 import { filesBlock } from "./files/descriptor";
 import { galleryBlock } from "./gallery/descriptor";
+import { imageSliderBlock } from "./imageslider/descriptor";
 import { iframeBlock } from "./iframe/descriptor";
 import { imageBlock } from "./image/descriptor";
 import { languageBlock } from "./language/descriptor";
@@ -44,6 +45,7 @@ export function registerBlock<B extends Block>(descriptor: BlockDescriptor<B>): 
 
 registerBlock(solutionBlock);
 registerBlock(galleryBlock);
+registerBlock(imageSliderBlock);
 registerBlock(iframeBlock);
 registerBlock(linkBlock);
 registerBlock(progressBlock);

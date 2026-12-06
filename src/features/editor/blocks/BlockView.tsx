@@ -925,6 +925,9 @@ function BlockContent({
     case "gallery":
       // (Drawn by its view above.)
       return null;
+    case "imageslider":
+      // (Drawn by its view above.)
+      return null;
     case "matching":
       return <MatchingCanvas block={block} selected={selected} onUpdate={onUpdate} />;
     case "sort":

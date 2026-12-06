@@ -148,6 +148,7 @@ const BLOCK_KIND_LABELS: Record<Block["kind"], string> = {
   get matching() { return tr("ui.matching"); },
   get sort() { return tr("ui.sort"); },
   get gallery() { return tr("ui.gallery"); },
+  get imageslider() { return tr("ui.imageslider"); },
   get solution() { return tr("ui.solution"); },
   get cloze() { return tr("ui.gap_text"); },
   get shape() { return tr("ui.shape"); },

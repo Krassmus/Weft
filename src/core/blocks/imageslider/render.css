@@ -1,0 +1,166 @@
+/* An image slider (ImageSliderBlock) as renderImageSlider (blocks/imageslider/render.js) draws it. Embedded into the exported page ahead of
+   player.runtime.css and imported by the editor, so that the canvas, the thumbnails and the PDF draw what the player draws. */
+
+.weft-imgslider {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  gap: 0.5em;
+  box-sizing: border-box;
+  /* (The handle of a slider reaches out beyond the picture's edge at both ends.) */
+  padding: 0 0.9em;
+}
+
+/* The room of the picture (a size container: the frame takes the share of it that the background's shape allows - it is shown whole). */
+.weft-imgslider-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.weft-imgslider-frame {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: min(100cqw, calc(100cqh * var(--ratio, 1.5)));
+  aspect-ratio: var(--ratio, 1.5);
+  border-radius: var(--slide-ui-image-radius);
+  background: var(--slide-surface-quiet);
+}
+
+.weft-imgslider-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* Each further picture is cut off at its slider's edge (clip-path set by the script); it is stretched over the frame and then
+   moved by its matrix (its fixed points onto the background's). */
+.weft-imgslider-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weft-imgslider-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.weft-imgslider-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  display: none;
+  border-left: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+
+.weft-imgslider-chip {
+  position: absolute;
+  left: 0.5em;
+  top: 0.5em;
+  max-width: 70%;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.85em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.weft-imgslider-rows {
+  align-self: center;
+  width: var(--imgslider-w, 100%);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.weft-imgslider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.weft-imgslider-label {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--slide-muted, inherit);
+  font-size: 0.9em;
+}
+
+/* The track is taller than it looks, for a finger to find it (the line is drawn by ::before). */
+.weft-imgslider-track {
+  position: relative;
+  flex: none;
+  height: 2em;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.weft-imgslider-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.2em);
+  height: 0.4em;
+  border-radius: 999px;
+  background: var(--slide-line-strong, rgba(0, 0, 0, 0.25));
+}
+
+.weft-imgslider-fill {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 0.2em);
+  height: 0.4em;
+  border-radius: 999px;
+  background: var(--slide-accent-color, #3b82f6);
+  pointer-events: none;
+}
+
+.weft-imgslider-handle {
+  position: absolute;
+  top: calc(50% - 0.8em);
+  width: 1.6em;
+  height: 1.6em;
+  margin-left: -0.8em;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 0.18em solid var(--slide-accent-color, #3b82f6);
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.weft-imgslider-handle:focus-visible {
+  outline: 2px solid var(--slide-focus-ring, #3b82f6);
+  outline-offset: 2px;
+}

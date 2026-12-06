@@ -13,7 +13,7 @@ type Kind = Block["kind"];
 
 /** The elements that only show something, and the ones the learner does something with - the two columns of the menu. */
 const PRESENTATION_KINDS: Kind[] = ["text", "image", "list", "shape", "arrow", "video", "audio", "iframe", "tex", "code", "progress", "placeholder"];
-const INTERACTIVE_KINDS: Kind[] = ["button", "link", "revealer", "quiz", "checker", "solution", "matching", "sort", "gallery", "files", "cloze", "language", "script"];
+const INTERACTIVE_KINDS: Kind[] = ["button", "link", "revealer", "quiz", "checker", "solution", "matching", "sort", "gallery", "imageslider", "files", "cloze", "language", "script"];
 
 const MENU_WIDTH = 340;
 

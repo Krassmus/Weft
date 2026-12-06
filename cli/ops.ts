@@ -744,6 +744,33 @@ const HANDLERS: Record<string, Handler> = {
     if (op.effect !== undefined) set.entranceEffect = typeof op.effect === "string" ? { type: op.effect, durationMs: 450 } : op.effect;
     return HANDLERS.add_block(ctx, { op: "add_block", ...container, kind: "gallery", set, as: op.as });
   },
+  // An image slider: add_imageslider {page, items, x, y, width, height, effect?, name?, as}. Pictures laid over each other: the first is the background, each further one is
+  // cut off at the right by a slider under the picture. `items` is a list of {file | asset, caption?, points?}; `points` are the three fixed points of the picture
+  // ([{x, y}, {x, y}, {x, y}], fractions of its width and height from the top left): every picture but the first is moved, turned and stretched so that its points
+  // lie on those of the first one. An image slider lives on slides only.
+  add_imageslider(ctx, op) {
+    const container = op.layout !== undefined ? { layout: op.layout } : { page: op.page };
+    const num = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+    if (!Array.isArray(op.items) || op.items.length === 0) fail('"items" fehlt: die Bilder, das erste ist der Hintergrund ({"file": "bild.png", "caption": "Beschriftung", "points": [{"x": 0.2, "y": 0.2}, {"x": 0.8, "y": 0.2}, {"x": 0.5, "y": 0.8}]}).');
+    const items = (op.items as Record<string, unknown>[]).map((spec, index) => {
+      if (spec.file === undefined && spec.asset === undefined) fail('Jedes Bild des Bild-Sliders braucht "file" (eine Datei) oder "asset".');
+      const item: Record<string, unknown> = { id: createId(), assetId: assetFor(ctx, spec, "image").id, caption: typeof spec.caption === "string" ? spec.caption : "" };
+      if (spec.points !== undefined) {
+        const points = spec.points as unknown;
+        const ok =
+          Array.isArray(points) &&
+          points.length === 3 &&
+          points.every((p) => p && typeof p === "object" && typeof (p as { x?: unknown }).x === "number" && typeof (p as { y?: unknown }).y === "number");
+        if (!ok) fail(`"points" von Bild ${index + 1} sind drei Punkte [{"x": 0.2, "y": 0.2}, …] mit x und y zwischen 0 und 1.`);
+        item.points = (points as { x: number; y: number }[]).map((p) => ({ x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) }));
+      }
+      return item;
+    });
+    const set: Record<string, unknown> = { position: { x: num(op.x, 15), y: num(op.y, 10), width: num(op.width, 70), height: num(op.height, 80) }, items };
+    if (op.name !== undefined) set.name = op.name;
+    if (op.effect !== undefined) set.entranceEffect = typeof op.effect === "string" ? { type: op.effect, durationMs: 450 } : op.effect;
+    return HANDLERS.add_block(ctx, { op: "add_block", ...container, kind: "imageslider", set, as: op.as });
+  },
   // A checker as its own element: add_checker {page, text?, required?, onChecked?, onUnchecked?, x, y, width, height, effect?, name?, as}.
   // A checkbox with a text beside it and "Abschicken" under it; onChecked / onUnchecked are lists of variable effects
   // ({"variableId": "punkte", "op": "add", "value": 1}) for submitting with and without the tick.

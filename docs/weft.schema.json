@@ -292,6 +292,9 @@
           "$ref": "#/definitions/GalleryBlock"
         },
         {
+          "$ref": "#/definitions/ImageSliderBlock"
+        },
+        {
           "$ref": "#/definitions/ScriptBlock"
         }
       ]
@@ -1507,6 +1510,124 @@
         "star"
       ],
       "type": "string"
+    },
+    "ImagePoint": {
+      "additionalProperties": false,
+      "description": "A point in a picture, as a fraction of the picture's width and height (0..1, from the top left).",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "ImageSliderBlock": {
+      "additionalProperties": false,
+      "description": "An image slider (\"Bild-Slider\"): two or more pictures laid over each other. The first is the background; each further one lies over it and is cut off at the right - a slider under the picture (one for each further picture, one below the other) moves that edge from the left (nothing of the picture is seen) to the right (all of it). Every picture has three fixed points (`points`); the pictures are stretched, shifted and turned so that the fixed points of each lie on those of the first one - aerial photographs taken from different places or at a different zoom then lie exactly over each other. Lives on pages only; it has no events and nothing to answer.",
+      "properties": {
+        "actionEffects": {
+          "description": "What the block does between its Aufbau and its Abbau (see ActionEffect) - in the order they were made; when they happen is a matter of the page's graph. Absent: none (a module saved before they existed).",
+          "items": {
+            "$ref": "#/definitions/ActionEffect"
+          },
+          "type": "array"
+        },
+        "entranceEffect": {
+          "$ref": "#/definitions/BlockEffect",
+          "description": "How this block appears - defaults to \"off\" (see BlockEffectType's own doc comment): just there from the moment the slide is, i.e. exactly how every block behaved before this field existed."
+        },
+        "exitEffect": {
+          "$ref": "#/definitions/BlockEffect",
+          "description": "How this block disappears *before* the slide itself does - defaults to \"off\": never happens at all, i.e. exactly how every block behaved before this field existed - it simply stays until the slide changes."
+        },
+        "id": {
+          "$ref": "#/definitions/UUID"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/definitions/ImageSliderItem"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "imageslider",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the author calls this block (optional): shown instead of its kind in the event graph, in the list of a page's elements and in what `weft inspect` says, and a way for tools to refer to it. Never shown to learners.",
+          "type": "string"
+        },
+        "order": {
+          "$ref": "#/definitions/OrderKey",
+          "description": "Stacking order among the blocks of its page/layout (later = on top) - see ordering.ts."
+        },
+        "position": {
+          "$ref": "#/definitions/BlockPosition"
+        },
+        "translations": {
+          "additionalProperties": {
+            "$ref": "#/definitions/BlockTranslation"
+          },
+          "description": "Other languages' wording: the captions by item id (BlockTranslation.items).",
+          "type": "object"
+        }
+      },
+      "required": [
+        "entranceEffect",
+        "exitEffect",
+        "id",
+        "items",
+        "kind",
+        "order",
+        "position"
+      ],
+      "type": "object"
+    },
+    "ImageSliderItem": {
+      "additionalProperties": false,
+      "description": "One picture of an image slider (ImageSliderBlock): its file, a caption (the label of its slider) and - for every picture but the first - the three fixed points that say how it is laid over the first one (see ImageSliderBlock.points).",
+      "properties": {
+        "assetId": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The picture: its asset (null: none chosen yet)."
+        },
+        "caption": {
+          "description": "The label of the picture's slider (and of the background, the first picture). Empty: none. Translatable (BlockTranslation.items).",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/definitions/UUID"
+        },
+        "points": {
+          "description": "Where the three fixed points lie in this picture. Absent: the points of DEFAULT_IMAGE_POINTS.",
+          "items": {
+            "$ref": "#/definitions/ImagePoint"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "assetId",
+        "caption"
+      ],
+      "type": "object"
     },
     "InteractiveStyle": {
       "enum": [

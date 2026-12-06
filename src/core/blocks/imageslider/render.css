@@ -136,6 +136,16 @@
   background: var(--slide-line-strong, rgba(0, 0, 0, 0.25));
 }
 
+/* The handle reaches out beyond the line at both ends (by half its width): what it covers there is part of the track, so that all of it can be grabbed. */
+.weft-imgslider-track::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.6em;
+  right: -0.6em;
+}
+
 .weft-imgslider-fill {
   position: absolute;
   left: 0;

@@ -9,7 +9,7 @@
   gap: 0.5em;
   box-sizing: border-box;
   /* (The handle of a slider reaches out beyond the picture's edge at both ends.) */
-  padding: 0 0.9em;
+  padding: 0 0.7em;
 }
 
 /* The room of the picture (a size container: the frame takes the share of it that the background's shape allows - it is shown whole). */
@@ -118,7 +118,7 @@
 .weft-imgslider-track {
   position: relative;
   flex: none;
-  height: 2em;
+  height: 1.6em;
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
@@ -148,13 +148,13 @@
 
 .weft-imgslider-handle {
   position: absolute;
-  top: calc(50% - 0.8em);
-  width: 1.6em;
-  height: 1.6em;
-  margin-left: -0.8em;
+  top: calc(50% - 0.6em);
+  width: 1.2em;
+  height: 1.2em;
+  margin-left: -0.6em;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 0.18em solid var(--slide-accent-color, #3b82f6);
+  border: 0.16em solid var(--slide-accent-color, #3b82f6);
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   pointer-events: none;

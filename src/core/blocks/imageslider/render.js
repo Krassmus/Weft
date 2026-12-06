@@ -190,6 +190,16 @@ export function renderImageSlider(root, props, ctx) {
           fromPointer(ev);
         };
         var up = function () {
+          // A drag is never a click: where the pointer is let go outside the slider the browser still sends a click (to what both ends of the press have in common,
+          // the slide) - which the player would take for "Weiter". The click that follows is swallowed.
+          var swallow = function (ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+          };
+          document.addEventListener("click", swallow, true);
+          setTimeout(function () {
+            document.removeEventListener("click", swallow, true);
+          }, 60);
           document.removeEventListener("pointermove", move);
           document.removeEventListener("pointerup", up);
           document.removeEventListener("pointercancel", up);

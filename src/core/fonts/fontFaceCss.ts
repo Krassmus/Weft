@@ -8,6 +8,10 @@ import type { CuratedFont } from "./curatedFonts";
  * explicitly sets a font would silently lose its default in export. */
 export const DEFAULT_FONT_FAMILY = "Open Sans";
 
+/** The light family has no bold of its own (the browser would smear one on): bold words in light text are Open Sans' own bold, which every export has. The
+ * editor has the same rule in fonts.css. */
+const LIGHT_BOLD_CSS = `font[face="Open Sans Light"] :is(b,strong),:is(b,strong) font[face="Open Sans Light"]{font-family:'${DEFAULT_FONT_FAMILY}'}`;
+
 /** The typeface the interactive elements get from the module's style (WeftModule.interactiveStyle) - to be bundled into an export even
  * when no text of the module names it. Keep the families in step with stageTheme.css. */
 const INTERACTIVE_STYLE_FONTS: Record<NonNullable<WeftModule["interactiveStyle"]>, string | null> = {
@@ -92,6 +96,8 @@ export async function buildFontFaceCss(
       );
     }
   }
+
+  if (usedCuratedFonts(module).some((font) => font.family === "Open Sans Light")) rules.push(LIGHT_BOLD_CSS);
 
   for (const font of module.customFonts) {
     const url = await resolveCustomFont(font);

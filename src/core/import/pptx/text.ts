@@ -24,7 +24,12 @@ export interface RunStyle {
   link?: string;
 }
 
-export type Bullet = { kind: "none" } | { kind: "char"; char: string } | { kind: "number"; type: string; start: number };
+export type Bullet =
+  | { kind: "none" }
+  | { kind: "char"; char: string }
+  | { kind: "number"; type: string; start: number }
+  /** A picture of the presentation, by its path in the archive. */
+  | { kind: "picture"; path: string };
 
 export interface ParagraphStyle {
   align?: string;
@@ -40,6 +45,8 @@ export interface ParagraphStyle {
   afterPercent?: number;
   bullet?: Bullet;
   bulletColor?: Color;
+  /** The size of the bullet as a share of that of the text. */
+  bulletSize?: number;
   run: RunStyle;
 }
 
@@ -63,6 +70,8 @@ export interface TextContext {
   minorFont: string;
   /** The address a relationship id of the part stands for (a hyperlink). */
   linkTarget(relId: string): string | undefined;
+  /** The picture a relationship id of the part stands for. */
+  pictureTarget(relId: string): string | undefined;
 }
 
 function defined<T extends object>(value: T): Partial<T> {
@@ -109,7 +118,12 @@ export function readParagraphStyle(pPr: XmlNode | undefined, context: TextContex
   if (char) bullet = { kind: "char", char: symbolBullet(char, child(pPr, "buFont")?.attrs.typeface) };
   const auto = child(pPr, "buAutoNum");
   if (auto) bullet = { kind: "number", type: auto.attrs.type ?? "arabicPeriod", start: numberAttr(auto, "startAt") ?? 1 };
-  if (child(pPr, "buBlip")) bullet = { kind: "char", char: "•" };
+  const blip = at(pPr, "buBlip/blip");
+  if (blip) {
+    const path = context.pictureTarget(blip.attrs["r:embed"] ?? "");
+    bullet = path ? { kind: "picture", path } : { kind: "char", char: "•" };
+  }
+  const share = numberAttr(child(pPr, "buSzPct"), "val");
   return {
     ...(defined<ParagraphStyle>({
       align: pPr.attrs.algn,
@@ -123,6 +137,7 @@ export function readParagraphStyle(pPr: XmlNode | undefined, context: TextContex
       afterPercent: after.percent,
       bullet,
       bulletColor: readColor(child(pPr, "buClr"), context.scheme) ?? undefined,
+      bulletSize: share !== undefined ? share / 100000 : undefined,
     } as ParagraphStyle) as Partial<ParagraphStyle>),
     run: readRunStyle(child(pPr, "defRPr"), context),
   };
@@ -189,6 +204,7 @@ export const plainText = (paragraph: Paragraph) => paragraph.runs.map((r) => (r.
  * that one runs - so that the text takes about the same room.
  */
 const SUBSTITUTES: [RegExp, string, number][] = [
+  [/^(aptos|segoe|noto sans).*light/i, "Open Sans Light", 0.97],
   [/^calibri/i, "Lato", 0.94],
   [/^(aptos|segoe|verdana|tahoma|open sans|noto sans)/i, "Open Sans", 0.97],
   [/^(arial|helvetica|liberation sans)/i, "Roboto", 1],
@@ -221,6 +237,8 @@ export interface HtmlOptions {
   /** How many cqw an EMU is. */
   cqwPerEmu: number;
   fontChoice(name: string | undefined): FontChoice;
+  /** A bullet picture as an address that can stand inside a text; null: too large for that, or not to be shown. */
+  bulletPicture(path: string): string | null;
 }
 
 const DEFAULT_SIZE = 18;
@@ -306,6 +324,9 @@ export function numberLabel(type: string, value: number): string {
   return type.endsWith("Plain") ? text : `${text}.`;
 }
 
+/** How high a bullet picture is, as a share of the size of the text (at 100 %): about as high as a capital letter. */
+export const PICTURE_BULLET = 0.75;
+
 const ALIGN: Record<string, string> = { ctr: "center", r: "right", just: "justify", dist: "justify" };
 
 /** The HTML of a text block: one <p> per paragraph, a bullet or number in front of those that have one. */
@@ -321,6 +342,7 @@ export function paragraphsHtml(paragraphs: Paragraph[], options: HtmlOptions): s
       const words = hasWords(paragraph);
       const bullet = words ? paragraph.style.bullet : undefined;
       let mark = "";
+      let picture: string | null = null;
       if (bullet?.kind === "number") {
         counters.length = paragraph.level + 1;
         counters[paragraph.level] = counters[paragraph.level] === undefined ? bullet.start : counters[paragraph.level] + 1;
@@ -328,14 +350,22 @@ export function paragraphsHtml(paragraphs: Paragraph[], options: HtmlOptions): s
       } else {
         if (words) counters.length = paragraph.level;
         if (bullet?.kind === "char") mark = bullet.char;
+        else if (bullet?.kind === "picture") {
+          picture = options.bulletPicture(bullet.path);
+          if (!picture) mark = "•";
+        }
       }
 
       const margin = round((paragraph.style.marginLeft ?? 0) * options.cqwPerEmu);
       const indent = round((paragraph.style.indent ?? 0) * options.cqwPerEmu);
       let prefix = "";
-      if (mark) {
+      if (mark || picture) {
         const color = paragraph.style.bulletColor?.hex ?? paragraph.runs.find((r) => r.text)?.style.color?.hex;
-        const colored = color ? `<font color="${color}">${escapeHtml(mark)}</font>` : escapeHtml(mark);
+        const colored = picture
+          ? `<img src="${picture}" alt="" style="height:${round(PICTURE_BULLET * (paragraph.style.bulletSize ?? 1), 2)}em">`
+          : color
+            ? `<font color="${color}">${escapeHtml(mark)}</font>`
+            : escapeHtml(mark);
         if (indent < 0) {
           style.push(`padding-left:${margin}cqw`, `text-indent:${indent}cqw`);
           prefix = `<span style="display:inline-block;box-sizing:border-box;min-width:${-indent}cqw;padding-right:0.25em;text-indent:0">${colored}</span>`;

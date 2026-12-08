@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { zipSync, strToU8 } from "fflate";
+import { zipSync, strToU8, strFromU8, unzipSync } from "fflate";
 import { importPptx, PptxError } from "../src/core/import/pptx/convert";
 import { orderedValues } from "../src/core/document/ordering";
 import { sequenceOf } from "../src/core/document/sequence";
@@ -8,7 +8,10 @@ import { readFill } from "../src/core/import/pptx/colors";
 import { presetOutline, roundedCorners } from "../src/core/import/pptx/geometry";
 import { moveRepeatedIntoLayouts } from "../src/core/import/pptx/repeated";
 import { parseXml } from "../src/core/import/pptx/xml";
-import { samplePptx } from "./fixtures/pptx";
+import { fontFor } from "../src/core/import/pptx/text";
+import { buildFontFaceCss } from "../src/core/fonts/fontFaceCss";
+import { CURATED_FONT_FAMILIES } from "../src/core/fonts/curatedFonts";
+import { png, samplePptx } from "./fixtures/pptx";
 
 const result = importPptx(samplePptx(), { fileName: "/irgendwo/Photosynthese.pptx", labels: { chart: "Diagramm" } });
 const { content, assets, report } = result;
@@ -177,5 +180,49 @@ describe("rounded rectangles", () => {
     expect(roundedCorners("round2DiagRect", {}, true, false)).toEqual({ topLeft: 0, topRight: 16.667, bottomRight: 0, bottomLeft: 16.667 });
     expect(roundedCorners("round1Rect", { adj: 20000 }, false, true)).toEqual({ topLeft: 0, topRight: 0, bottomRight: 20, bottomLeft: 0 });
     expect(roundedCorners("rect", {}, false, false)).toBeNull();
+  });
+});
+
+describe("bullets that are pictures", () => {
+  // The master's body style gets a picture as its bullet - the id of that picture is one of the master's, not of the slide's.
+  const withPictureBullets = (change: (slide: string) => string = (slide) => slide) => {
+    const files = unzipSync(samplePptx());
+    const edit = (path: string, how: (text: string) => string) => (files[path] = strToU8(how(strFromU8(files[path]))));
+    edit("ppt/slideMasters/slideMaster1.xml", (text) => text.replace('<a:buChar char="•"/>', '<a:buBlip><a:blip r:embed="rId9"/></a:buBlip>'));
+    edit("ppt/slideMasters/_rels/slideMaster1.xml.rels", (text) =>
+      text.replace("</Relationships>", '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/bullet.png"/></Relationships>'),
+    );
+    edit("ppt/slides/slide2.xml", change);
+    files["ppt/media/bullet.png"] = png(20, 16, [200, 20, 20]);
+    const { content, assets } = importPptx(zipSync(files));
+    const page = content.pages[(sequenceOf(content)[1] as { pageId: string }).pageId];
+    return { page, assets, picture: files["ppt/media/bullet.png"] };
+  };
+
+  it("makes a list with the picture as its mark", () => {
+    const { page, assets, picture } = withPictureBullets();
+    const list = find(page, "Kohlenstoffdioxid") as ListBlock;
+    expect(list).toMatchObject({ kind: "list", marker: "image", markerColor: null });
+    expect(assets.find((a) => a.id === list.markerAssetId)?.bytes).toEqual(picture);
+    // 0.75 of the text's size (28pt Calibri, a little smaller as Lato) on a slide 960pt wide, in the list's 1.7cqw.
+    expect(list.markerSize).toBeCloseTo((0.75 * 28 * 0.94 * (100 / 960)) / 1.7, 1);
+  });
+
+  it("puts the picture into a text where a list cannot say it", () => {
+    const { page } = withPictureBullets((slide) => slide.replace(/<a:p>(?=<a:r><a:rPr lang="de-DE"\/><a:t>Wasser)/, '<a:p><a:pPr lvl="1"/>'));
+    const text = find(page, "Kohlenstoffdioxid") as TextBlock;
+    expect(text.kind).toBe("text");
+    expect(text.html).toContain('<img src="data:image/png;base64,');
+  });
+});
+
+describe("the light cut of Open Sans", () => {
+  it("is a typeface of its own, with the bold of Open Sans", async () => {
+    expect(fontFor("Open Sans Light", CURATED_FONT_FAMILIES).family).toBe("Open Sans Light");
+    expect(fontFor("Segoe UI Light", CURATED_FONT_FAMILIES).family).toBe("Open Sans Light");
+    const module = { ...content, customFonts: [], pages: { a: { ...pages[0], blocks: { t: { ...(find(pages[0], "Zucker") as TextBlock), html: '<font face="Open Sans Light">x</font>' } } } } };
+    const css = await buildFontFaceCss(module as never, async (file) => file, async () => "");
+    expect(css).toMatch(/font-family:'Open Sans Light';font-style:normal;font-weight:300;/);
+    expect(css).toContain(`font[face="Open Sans Light"] :is(b,strong)`);
   });
 });

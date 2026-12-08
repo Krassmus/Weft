@@ -8,6 +8,7 @@ import type {
   ImageBlock,
   ImageMaskPoint,
   Layout,
+  ListBlock,
   NewBlock,
   Page,
   SequenceEntry,
@@ -33,7 +34,7 @@ import { adjustments, customOutline, groupTransform, identity, presetOutline, re
 import type { Box, OutlinePath, Transform } from "./geometry";
 import { moveRepeatedIntoLayouts } from "./repeated";
 import { AUDIO_TYPES, IMAGE_TYPES, VIDEO_TYPES, dataUrl, extensionOf, imageSize } from "./media";
-import { estimateText, fontFor, hasWords, listStyleLevel, mergeParagraphStyles, paragraphSize, paragraphsHtml, plainText, readParagraphs, round, runHtml, spacingBefore } from "./text";
+import { PICTURE_BULLET, estimateText, fontFor, hasWords, lineHeightOf, listStyleLevel, mergeParagraphStyles, paragraphSize, paragraphsHtml, plainText, readParagraphs, round, runHtml, spacingBefore } from "./text";
 import type { HtmlOptions, Paragraph, ParagraphStyle, TextContext } from "./text";
 import { at, child, childrenNamed, descendants, numberAttr, parseXml } from "./xml";
 import type { XmlNode } from "./xml";
@@ -232,6 +233,8 @@ interface Line {
 }
 
 const EMU_PER_POINT = 12700;
+/** The line height of Weft's lists (blocks/list/render.css). */
+const LIST_LINE = 1.35;
 /** The room Weft's text and list blocks have around their text, in cqw (0.25em of 1.7cqw). */
 const TEXT_PADDING = 0.425;
 const LINE_PRESETS = new Set(["line", "straightConnector1", "bentConnector2", "bentConnector3", "bentConnector4", "curvedConnector2", "curvedConnector3", "curvedConnector4", "lineInv"]);
@@ -311,14 +314,19 @@ class Importer {
 
   // ---- styles -----------------------------------------------------------------------------------------------------------------------------
 
-  private textContext(scope: Scope): TextContext {
+  /** `part`: the one the text stands in - what it refers to (a link, a bullet picture) is that part's. */
+  private textContext(scope: Scope, part: Part = scope.part): TextContext {
     return {
       scheme: scope.scheme,
       majorFont: scope.design.majorFont,
       minorFont: scope.design.minorFont,
       linkTarget: (relId) => {
-        const rel = scope.part.rels.get(relId);
+        const rel = part.rels.get(relId);
         return rel?.external ? rel.target : undefined;
+      },
+      pictureTarget: (relId) => {
+        const rel = part.rels.get(relId);
+        return rel && !rel.external && IMAGE_TYPES[extensionOf(rel.target)] && this.archive.files[rel.target] ? rel.target : undefined;
       },
     };
   }
@@ -332,6 +340,11 @@ class Importer {
         const choice = fontFor(name, CURATED_FONT_FAMILIES);
         if (name && choice.family.toLowerCase() !== name.toLowerCase()) this.fonts.set(name, choice.family);
         return choice;
+      },
+      // (A text carries its bullet picture within itself; a large one would weigh every point down.)
+      bulletPicture: (path) => {
+        const bytes = this.archive.files[path];
+        return bytes && bytes.length <= 20000 ? dataUrl(IMAGE_TYPES[extensionOf(path)], bytes) : null;
       },
     };
   }
@@ -510,6 +523,8 @@ class Importer {
     const boxBottom = y + height;
     y += shift;
     height = Math.max(boxBottom - y, textHeight * 1.08);
+    // (Higher lines also put the first one lower.)
+    if (useList && list) y += list.above;
 
     if (inner.rot) {
       // The block turns about its own middle: where that moved away from the middle of the text box, it has to move the way the box is turned.
@@ -528,7 +543,8 @@ class Importer {
     if (rotation) position.rotation = rotation;
 
     if (useList && list) {
-      scope.canvas.add({ kind: "list", position, items: list.items, marker: list.marker, markerColor: list.markerColor, spacing: list.spacing });
+      const { above: _, ...fields } = list;
+      scope.canvas.add({ kind: "list", position, ...fields });
     } else {
       scope.canvas.add({ kind: "text", position, html: paragraphsHtml(paragraphs, options) });
     }
@@ -541,8 +557,15 @@ class Importer {
     const first = bullets[0];
     if (!first || first.kind === "none") return null;
     if (items.some((p) => p.style.align === "ctr" || p.style.align === "r")) return null;
-    let marker: "dot" | "dash" | "number";
-    if (first.kind === "number") {
+    let marker: "dot" | "dash" | "number" | "image";
+    let picture: Pick<ListBlock, "markerAssetId" | "markerSize"> = {};
+    if (first.kind === "picture") {
+      if (bullets.some((b) => b?.kind !== "picture" || b.path !== first.path)) return null;
+      marker = "image";
+      // (Weft measures the picture in the list's own size of type, 1.7cqw - not in that of the point.)
+      const height = PICTURE_BULLET * (items[0].style.bulletSize ?? 1) * paragraphSize(items[0], options);
+      picture = { markerAssetId: this.mediaAsset(first.path, IMAGE_TYPES[extensionOf(first.path)]), markerSize: round(height / 1.7, 2) };
+    } else if (first.kind === "number") {
       if (first.start !== 1 || !first.type.startsWith("arabic") || bullets.some((b) => b?.kind !== "number" || b.type !== first.type)) return null;
       marker = "number";
     } else {
@@ -555,9 +578,11 @@ class Importer {
       const inner = p.runs.map((run) => runHtml(run, size, options)).join("");
       return { id: createId(), html: size === base ? inner : `<span style="font-size:${size}cqw">${inner}</span>` };
     });
-    const color = items[0].style.bulletColor?.hex ?? items[0].runs.find((r) => r.text)?.style.color?.hex ?? null;
-    const gap = items.length > 1 ? Math.max(...items.slice(1).map((p) => spacingBefore(p, paragraphSize(p, options), options))) : 0;
-    return { items: html, marker, markerColor: color, spacing: round(gap) };
+    const color = marker === "image" ? null : (items[0].style.bulletColor?.hex ?? items[0].runs.find((r) => r.text)?.style.color?.hex ?? null);
+    // A list of Weft has one line height (1.35): what the presentation's lines are higher or lower goes into the space between the points.
+    const extra = (p: Paragraph) => (lineHeightOf(p, paragraphSize(p, options), options) - LIST_LINE) * paragraphSize(p, options);
+    const gap = Math.max(0, ...items.slice(1).map((p) => spacingBefore(p, paragraphSize(p, options), options) + extra(p)));
+    return { items: html, marker, markerColor: color, spacing: round(gap), above: Math.max(0, extra(items[0]) / 2), ...picture };
   }
 
   private listHeight(paragraphs: Paragraph[], width: number, options: HtmlOptions, spacing: number): number {
@@ -565,7 +590,7 @@ class Importer {
     let height = spacing * (items.length - 1);
     for (const item of items) {
       const size = paragraphSize(item, options);
-      const single: Paragraph = { level: 0, style: { run: item.style.run, linePercent: 1.125 }, runs: item.runs };
+      const single: Paragraph = { level: 0, style: { run: item.style.run, linePercent: LIST_LINE / 1.2 }, runs: item.runs };
       height += estimateText([single], width - size * 1.6, { ...options, lineReduction: 0 }).height;
     }
     return height;
@@ -596,7 +621,7 @@ class Importer {
   }
 
   /** What a paragraph of a level has before the shape's own text says anything. */
-  private inheritedStyle(scope: Scope, ph: XmlNode | undefined, chain: XmlNode[], style: XmlNode | undefined): (level: number) => ParagraphStyle {
+  private inheritedStyle(scope: Scope, ph: XmlNode | undefined, chain: XmlNode[], style: XmlNode | undefined, parts: Part[] = []): (level: number) => ParagraphStyle {
     const context = this.textContext(scope);
     const type = ph?.attrs.type ?? (ph ? "obj" : undefined);
     const group = !ph ? "otherStyle" : type === "title" || type === "ctrTitle" ? "titleStyle" : type === "dt" || type === "ftr" || type === "sldNum" ? "otherStyle" : "bodyStyle";
@@ -606,8 +631,8 @@ class Importer {
       const base: ParagraphStyle = { run: { color: textColor, font: group === "titleStyle" ? scope.design.majorFont : scope.design.minorFont } };
       const layers = [base, listStyleLevel(this.presentationStyle, level, context)];
       // (A plain text box takes its looks from the presentation's defaults, not from the master's "other" style.)
-      if (ph) layers.push(listStyleLevel(at(scope.design.master.root, `txStyles/${group}`), level, context));
-      for (let i = chain.length - 1; i > 0; i--) layers.push(listStyleLevel(at(chain[i], "txBody/lstStyle"), level, context));
+      if (ph) layers.push(listStyleLevel(at(scope.design.master.root, `txStyles/${group}`), level, this.textContext(scope, scope.design.master)));
+      for (let i = chain.length - 1; i > 0; i--) layers.push(listStyleLevel(at(chain[i], "txBody/lstStyle"), level, this.textContext(scope, parts[i])));
       if (!ph && fontRef) {
         const color = readColor(fontRef, scope.scheme);
         const font = fontRef.attrs.idx === "major" ? scope.design.majorFont : scope.design.minorFont;
@@ -643,15 +668,22 @@ class Importer {
     const ph = Importer.placeholderOf(node);
     if (ph && scope.furniture) return;
     const chain = [node];
+    const parts = [scope.part];
     if (ph) {
       const onLayout = this.findPlaceholder(scope.design.layout, ph, false);
-      if (onLayout) chain.push(onLayout);
+      if (onLayout) {
+        chain.push(onLayout);
+        parts.push(scope.design.layout!);
+      }
       const onMaster = this.findPlaceholder(scope.design.master, (onLayout && Importer.placeholderOf(onLayout)) || ph, true);
-      if (onMaster) chain.push(onMaster);
+      if (onMaster) {
+        chain.push(onMaster);
+        parts.push(scope.design.master);
+      }
     }
     const style = child(node, "style");
     const properties = chain.map((c) => child(c, "spPr"));
-    const paragraphs = readParagraphs(child(node, "txBody"), this.inheritedStyle(scope, ph, chain, style), this.textContext(scope));
+    const paragraphs = readParagraphs(child(node, "txBody"), this.inheritedStyle(scope, ph, chain, style, parts), this.textContext(scope));
     const words = paragraphs.some(hasWords);
     if (ph && !words) return;
 
@@ -1164,7 +1196,7 @@ class Importer {
     const notes = this.archive.related(slide, "notesSlide");
     const body = descendants(at(notes?.root, "cSld/spTree"), "sp").find((s) => Importer.placeholderOf(s)?.attrs.type === "body");
     if (!notes || !body) return "";
-    const context: TextContext = { scheme: { theme: {}, map: {} }, majorFont: "", minorFont: "", linkTarget: () => undefined };
+    const context: TextContext = { scheme: { theme: {}, map: {} }, majorFont: "", minorFont: "", linkTarget: () => undefined, pictureTarget: () => undefined };
     return readParagraphs(child(body, "txBody"), () => ({ run: {} }), context)
       .map(plainText)
       .join("\n")

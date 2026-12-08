@@ -7313,3 +7313,9 @@ h2.weft-inspector-header {
   outline-offset: 2px;
   background: var(--weft-accent-soft);
 }
+
+/* What an import of a PowerPoint file says (PresentationImportDialog). */
+.weft-import-report {
+  margin: 4px 0 12px;
+  padding-left: 20px;
+}

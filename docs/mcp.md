@@ -35,6 +35,7 @@ Der Server spricht MCP über Standard-Ein-/Ausgabe, braucht kein Netz und nichts
 | `weft_render` | Folien als Bild (PNG), wie der Player sie zeigt - der Assistent sieht sein Ergebnis |
 | `weft_play` | Das Modul wie eine Lernperson durchspielen (weiter, ankreuzen, abschicken, ausfüllen): nach jedem Schritt in Worten, was sich geändert hat, dazu Bilder |
 | `weft_new` | Ein neues leeres Modul |
+| `weft_import` | Eine PowerPoint-Datei (.pptx) als neues Modul, mit der Liste dessen, was nicht übernommen wurde |
 | `weft_edit` | Änderungen als Liste von Operationen (alles oder nichts) |
 | `weft_status` | Läuft die Weft-App, was ist offen, was darf die KI. Ist ein Modul offen, arbeiten `weft_inspect`, `weft_validate`, `weft_render`, `weft_play`, `weft_text_export` und `weft_edit` **ohne `file`** daran - live (Änderungen erscheinen in der App, als ein Schritt im Verlauf) |
 | `weft_open` | Eine .weft-Datei in der App zeigen, als neues, noch nicht gespeichertes Modul |

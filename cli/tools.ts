@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
+import { importPptx, PptxError } from "../src/core/import/pptx/convert";
+import type { ImportReport as PresentationReport } from "../src/core/import/pptx/convert";
+import { issueLines, pptxLabels } from "../src/core/import/pptx/messages";
+import { tr } from "../src/core/i18n/tr";
+import { CURRENT_FORMAT_VERSION } from "../src/core/types";
 import * as actions from "../src/core/document/actions";
 import { createEmptyDocument } from "../src/core/document/createEmptyDocument";
 import { ensureBuiltinVariables } from "../src/core/document/variables";
@@ -188,6 +194,41 @@ export function newFile(output: string, options: Parameters<typeof createModule>
   // A module is a weft.json in a zip - nothing else is needed (Weft makes the player on the first save).
   writeWeft("", json, output, options.force);
   return { target: output };
+}
+
+// ---- PowerPoint -----------------------------------------------------------------------------------------------------------------
+
+export interface PresentationImportOutcome {
+  target: string;
+  report: PresentationReport;
+  /** The report in words, in the tool's language. */
+  summary: string;
+}
+
+/** A .pptx file as a new module next to it (or at `output`): see core/import/pptx/. */
+export function importPresentationFile(file: string, options: { output?: string; force?: boolean } = {}): PresentationImportOutcome {
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(readFileSync(file));
+  } catch (error) {
+    throw new CliError(`Die Datei „${file}" lässt sich nicht lesen: ${(error as Error).message}`);
+  }
+  let result: ReturnType<typeof importPptx>;
+  try {
+    result = importPptx(bytes, { fileName: file, labels: pptxLabels() });
+  } catch (error) {
+    if (error instanceof PptxError) throw new CliError(tr(error.code === "old-format" ? "ui.pptx_old_format" : "ui.pptx_not_a_presentation"));
+    throw error;
+  }
+  const target = options.output ?? join(dirname(file), `${basename(file, extname(file))}.weft`);
+  writeWeft("", { formatVersion: CURRENT_FORMAT_VERSION, content: result.content }, target, options.force, result.assets);
+  const { report } = result;
+  const summary = [
+    tr("ui.pptx_report_slides", { n: report.slides }),
+    ...(report.issues.length > 0 ? [`${tr("ui.pptx_report_not_taken")}:`, ...issueLines(report).map((line) => `  [${line.code}] ${line.text} - ${line.slides}`)] : []),
+    ...(report.fonts.length > 0 ? [`${tr("ui.pptx_report_fonts")}: ${report.fonts.map((f) => `${f.from} → ${f.to}`).join(", ")}`] : []),
+  ].join("\n");
+  return { target, report, summary };
 }
 
 // ---- texts --------------------------------------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ import { liveCopy, liveStatus, liveStatusText, openInApp } from "./live";
 import { GUIDE_TOPICS, guideLanguage, guideText, guideTopicList, isGuideTopic } from "./guide";
 import { renderPages } from "./render";
 import type { Operation } from "./ops";
-import { editFile, editLive, exportTextsOf, importTextsFile, newFile } from "./tools";
+import { editFile, editLive, exportTextsOf, importPresentationFile, importTextsFile, newFile } from "./tools";
 import type { TextsFile } from "./texts";
 import { buildOutline, outlineMarkdown } from "./inspect";
 import { definitionJson, describeDefinition, fullSchema, listDefinitions } from "./schema";
@@ -41,6 +41,9 @@ Benutzung:
   weft new <ziel.weft> [--title <text>] [--languages de_DE,fr_FR] [--demo | --empty] [--force]
       Ein neues Modul: ein Layout "Standard" mit Titel-Platzhalter und eine leere Folie; mit --empty gar nichts (kein Layout, keine
       Folie: add_layout und add_page legen sie an), mit --demo das kleine Beispiel.
+  weft import <praesentation.pptx> [-o <ziel.weft>] [--force] [--json]
+      Macht aus einer PowerPoint-Datei ein neues Modul (Standard: <name>.weft neben der Datei) und sagt, was nicht
+      übernommen wurde (Diagramme, Animationen ...). Danach mit validate --layout und render prüfen.
   weft edit <datei> <operationen.json> [-o <ziel.weft>] [--dry-run] [--allow-errors]
       Ändert das Modul mit einer Liste von Operationen (die Aktionen des Editors) in einer Arbeitskopie
       <name>.ai.weft - die Quelle bleibt unverändert. Schreibt nur, wenn die Änderungen keine Fehler erzeugen.
@@ -273,6 +276,14 @@ async function run(argv: string[]): Promise<number> {
       const title = typeof flags.get("title") === "string" ? (flags.get("title") as string) : undefined;
       const { target } = newFile(rest[0], { title, languages, demo: flags.has("demo"), empty: flags.has("empty"), force: flags.has("force") });
       console.log(`Angelegt: ${target}`);
+      return 0;
+    }
+    case "import": {
+      if (!rest[0]) throw new CliError("Welche Datei? weft import <praesentation.pptx> [-o <ziel.weft>]");
+      const output = typeof flags.get("output") === "string" ? (flags.get("output") as string) : undefined;
+      const outcome = importPresentationFile(rest[0], { output, force: flags.has("force") });
+      if (json) console.log(JSON.stringify({ file: outcome.target, ...outcome.report }, null, 2));
+      else console.log(`${outcome.summary}\nGeschrieben: ${outcome.target}`);
       return 0;
     }
     case "edit": {

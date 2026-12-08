@@ -154,6 +154,30 @@ npm run weft -- html modul.weft -o ordner/ [--page 3]
 
 Schreibt `index.html` mit Bildern, Videos und Schriften in einen Ordner, zum Ansehen im Browser oder zum Weiterprüfen mit eigenen Werkzeugen. Mit `--page` beginnt das Modul mit dieser Folie.
 
+## PowerPoint importieren: `weft import`
+
+```bash
+npm run weft -- import vortrag.pptx                    # schreibt vortrag.weft daneben
+npm run weft -- import vortrag.pptx -o modul.weft [--force] [--json]
+```
+
+Aus jeder Folie einer `.pptx`-Datei (auch `.ppsx`, `.potx`, `.pptm`) wird eine Folie eines neuen Moduls: Texte und Aufzählungen, Bilder (auch beschnitten), Formen, Linien und Pfeile, Gruppen, Tabellen, Videos, Töne und die Notizen. Was alle Folien aus Master und Folienlayout haben (Hintergrund, Logo), landet in den Layouts des Moduls. Dasselbe gibt es in der App unter „PowerPoint importieren…".
+
+Danach lohnt sich ein Blick: `weft validate modul.weft --layout` und `weft render modul.weft --all -o bilder/`.
+
+Nicht übernommen wird (der Befehl nennt die Folien, `--json` mit festen Codes):
+
+| Code | Was |
+|---|---|
+| `hidden-slide` | ausgeblendete Folien |
+| `animation`, `transition` | Animationen und Folienübergänge |
+| `chart`, `smartart`, `object` | Diagramme, SmartArt ohne gespeicherte Zeichnung, eingebettete Objekte: ein leerer Kasten markiert die Stelle |
+| `picture-format` | Bilder, die kein Browser zeigt (EMF, WMF, TIFF) |
+| `media-missing` | verknüpfte statt eingebetteter Dateien |
+| `geometry` | seltene Formen, als Rechteck gezeichnet |
+
+Die Schriften von Office werden durch mitgelieferte ersetzt (Calibri → Lato, Arial → Roboto ...), deshalb können Zeilenumbrüche abweichen. Alte `.ppt`-Dateien und Präsentationen mit Kennwort werden abgelehnt: in PowerPoint als `.pptx` ohne Kennwort speichern.
+
 ## Neu anlegen und ändern: `weft new` / `weft edit`
 
 ```bash

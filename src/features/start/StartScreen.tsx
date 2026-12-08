@@ -28,6 +28,7 @@ export interface StartActions {
   onNew: () => void;
   /** The file dialog (on a tablet: the library). */
   onOpenFile: () => void;
+  onImportPresentation: () => void;
   onOpenPath: (path: string) => Promise<void>;
   /** A template or an example: a module of its own, made from a copy of the file. */
   /** `title`: the module's title in the language of the interface, where the catalogue has one (the module opens in that language). */
@@ -394,6 +395,9 @@ function ProjectsSection({ actions, progress }: { actions: StartActions; progres
       <SectionHead icon="folder" title={tr("ui.start_my_projects")} hint={tr("ui.start_my_projects_hint")}>
         <button type="button" className="weft-start-link" onClick={actions.onOpenFile}>
           {tr("ui.start_open_file")}
+        </button>
+        <button type="button" className="weft-start-link" onClick={actions.onImportPresentation}>
+          {tr("ui.import_powerpoint")}
         </button>
         {projects && projects.length > PROJECTS_SHOWN && (
           <button type="button" className="weft-start-link" onClick={() => setAll((v) => !v)}>

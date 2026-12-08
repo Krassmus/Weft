@@ -154,6 +154,30 @@ npm run weft -- html module.weft -o folder/ [--page 3]
 
 Writes `index.html` with images, videos and fonts into a folder, for looking at it in a browser or for checking further with your own tools. With `--page` the module begins with that slide.
 
+## Importing PowerPoint: `weft import`
+
+```bash
+npm run weft -- import talk.pptx                       # writes talk.weft next to it
+npm run weft -- import talk.pptx -o module.weft [--force] [--json]
+```
+
+Every slide of a `.pptx` file (also `.ppsx`, `.potx`, `.pptm`) becomes a slide of a new module: texts and bulleted lists, pictures (cropped ones too), shapes, lines and arrows, groups, tables, videos, sounds and the speaker notes. What slides have from the slide master and layout (background, logo) goes into the layouts of the module. The app does the same under "Import PowerPoint…".
+
+Look at the result afterwards: `weft validate module.weft --layout` and `weft render module.weft --all -o pictures/`.
+
+Not taken over (the command names the slides, `--json` with fixed codes):
+
+| Code | What |
+|---|---|
+| `hidden-slide` | hidden slides |
+| `animation`, `transition` | animations and slide transitions |
+| `chart`, `smartart`, `object` | charts, SmartArt without a stored drawing, embedded objects: an empty box marks the place |
+| `picture-format` | pictures no browser shows (EMF, WMF, TIFF) |
+| `media-missing` | files that are linked instead of embedded |
+| `geometry` | rare shapes, drawn as rectangles |
+
+Office's typefaces are replaced by ones that come with Weft (Calibri → Lato, Arial → Roboto ...), so line breaks can differ. Old `.ppt` files and password-protected presentations are refused: save them in PowerPoint as `.pptx` without a password.
+
 ## Creating and changing: `weft new` / `weft edit`
 
 ```bash

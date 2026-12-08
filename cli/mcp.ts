@@ -11,7 +11,7 @@ import { writeFileSync as writeFile } from "node:fs";
 import { renderPages } from "./render";
 import { checkLayout } from "./layout";
 import { playModule } from "./play";
-import { editFile, exportTextsOf, importTextsFile, inspectFile, newFile, validateFile, editLive } from "./tools";
+import { editFile, exportTextsOf, importPresentationFile, importTextsFile, inspectFile, newFile, validateFile, editLive } from "./tools";
 import type { TextsFile } from "./texts";
 
 /**
@@ -259,6 +259,25 @@ const TOOLS: Tool[] = [
         force: args.force === true,
       });
       return `Angelegt: ${out.target}. Mit weft_inspect ansehen, mit weft_edit füllen.`;
+    },
+  },
+  {
+    name: "weft_import",
+    description:
+      "Macht aus einer PowerPoint-Datei (.pptx) ein neues Lernmodul und sagt, was nicht übernommen wurde. Danach mit weft_validate (layout) und " +
+      "weft_render prüfen, mit weft_edit nacharbeiten.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file: { type: "string", description: "Pfad der .pptx-Datei." },
+        output: { type: "string", description: "Pfad der neuen .weft-Datei. Standard: <name>.weft neben der Präsentation." },
+        force: { type: "boolean", description: "Eine vorhandene Datei überschreiben." },
+      },
+      required: ["file"],
+    },
+    run: (args) => {
+      const outcome = importPresentationFile(arg(args, "file"), { output: optionalString(args, "output"), force: args.force === true });
+      return `${outcome.summary}\nGeschrieben: ${outcome.target}`;
     },
   },
   {

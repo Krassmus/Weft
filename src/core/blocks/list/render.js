@@ -41,7 +41,7 @@ export function renderList(root, props, ctx) {
         var picture = document.createElement("img");
         picture.setAttribute("src", data.markerSrc);
         picture.setAttribute("alt", "");
-        // Centred on the middle of the lower case letters (0.32em above the baseline).
+        // Centred on the middle of the letters (0.32em above the baseline) - of the point's own size of type, see `fit` below.
         picture.setAttribute("style", "height:" + size + "em;vertical-align:" + (0.32 - size / 2).toFixed(3) + "em;");
         marker.appendChild(picture);
       }
@@ -70,9 +70,10 @@ export function renderList(root, props, ctx) {
   };
 
   // The mark of every point is as large as the point's first character (known once the list is laid out in the page) - except the author's own
-  // pictures: those are all the same size, whatever the first character of their point looks like. (The editor's canvas does the same: listCaret.ts.)
+  // pictures: those are all the same size, whatever the first character of their point looks like, and only stand as high as its letters do.
+  // (The editor's canvas does the same: listCaret.ts.)
   var fit = function () {
-    if (!box.isConnected || data.marker === "image") return;
+    if (!box.isConnected) return;
     texts.forEach(function (entry) {
       var base = parseFloat(getComputedStyle(entry.element).fontSize);
       var walker = document.createTreeWalker(entry.element, NodeFilter.SHOW_TEXT);
@@ -84,7 +85,9 @@ export function renderList(root, props, ctx) {
         break;
       }
       var markerElement = entry.element.parentNode.querySelector(".weft-list-marker");
-      if (markerElement) markerElement.style.fontSize = scale === 1 ? "" : scale + "em";
+      if (!markerElement) return;
+      if (data.marker !== "image") markerElement.style.fontSize = scale === 1 ? "" : scale + "em";
+      else if (markerElement.firstChild) markerElement.firstChild.style.verticalAlign = (0.32 * scale - (data.markerSize || 1.2) / 2).toFixed(3) + "em";
     });
   };
 

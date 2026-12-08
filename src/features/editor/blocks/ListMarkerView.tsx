@@ -8,7 +8,7 @@ export function ListMarkerView({ block, index }: { block: ListBlock; index: numb
   if (block.marker === "image") {
     const src = block.markerAssetId ? getObjectUrl(block.markerAssetId) : undefined;
     const size = block.markerSize ?? DEFAULT_MARKER_SIZE;
-    // Centred on the middle of the lower case letters (0.32em above the baseline).
+    // Centred on the middle of the letters (0.32em above the baseline) - of the item's own size of type, see fitListMarkers (listCaret.ts).
     const style = { height: `${size}em`, verticalAlign: `${(0.32 - size / 2).toFixed(3)}em` };
     return (
       <span className="weft-list-marker is-image">

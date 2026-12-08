@@ -9,13 +9,13 @@
 //   is a link.)
 //   Without one: mode "play"  the page itself.
 //        "edit"       the editor's canvas: the page, live (so that the author sees it), but a picture - it cannot be used.
-//        "thumbnail"  a grey box with a globe: a thumbnail loads no page.
+//        "thumbnail"  a web page out of focus with a globe on it: a thumbnail loads no page.
 //        "print"      the PDF: a page cannot be printed (it is live, and from another origin) - a card with the address as text.
 //
 //   props   { id, url, sandbox, allow, qrCode, presentationUrl, forcedViewportWidth, heightOverWidth, qrSvg }: what the block says; `heightOverWidth` is
 //           the block's shape on the slide (height : width), `qrSvg` the QR code for `url` (null: there is none).
 //   ctx     { mode, text(key), icons }: "embedded" and "noAddress" are the words (playerStrings.ts; the editor has the second), `icons.globe` the SVG
-//           of the grey box in a thumbnail.
+//           drawn on the blurred page of a thumbnail.
 //
 // The look is in blocks/iframe/render.css.
 
@@ -133,7 +133,7 @@ export function renderIframe(root, props, ctx) {
     link.textContent = all.slice(0, fits) + "…";
   }
 
-  // A grey box with the icon of what it is.
+  // A blurred web page (render.css) with the icon of what it is.
   function placeholderElement() {
     var box = document.createElement("div");
     box.className = "weft-iframe-placeholder";

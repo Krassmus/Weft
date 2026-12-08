@@ -36,7 +36,7 @@ function useQrSvg(url: string | null): string | null {
 /**
  * An embedded page as it is drawn in the editor - the canvas, the thumbnails and the PDF: by the function the player draws it with (blocks/iframe/
  * render.js), told where it is drawn. With a QR code they all show what the player shows. Without one the page is live on the canvas (so that the
- * author sees it; nothing in it can be used), a grey box with an icon in a thumbnail and a card with the address in the PDF.
+ * author sees it; nothing in it can be used), a blurred web page with a globe in a thumbnail and a card with the address in the PDF.
  */
 export function IframeView({ block, lang, mode, qrSvg }: { block: IframeBlock; lang: string | null; mode: IframeRenderContext["mode"]; qrSvg?: string }) {
   const aspectRatio = useDocumentStore((s) => s.doc.content.aspectRatio);

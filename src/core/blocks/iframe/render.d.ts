@@ -17,7 +17,7 @@ export interface IframeRenderProps {
 export interface IframeRenderContext {
   mode: "play" | "edit" | "thumbnail" | "print";
   text(key: string): string;
-  /** The SVG of the grey box of a thumbnail. */
+  /** The SVG drawn on the blurred page of a thumbnail. */
   icons?: { globe: string };
 }
 

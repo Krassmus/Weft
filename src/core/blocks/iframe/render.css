@@ -1,5 +1,5 @@
 /* An embedded page (IframeBlock) as renderIframe (blocks/iframe/render.js) draws it: the page in a frame of fixed width scaled to the block, the gate with the
-   QR code, the grey box of a thumbnail and the card of the PDF. Embedded into the exported page ahead of player.runtime.css and imported by the editor,
+   QR code, the blurred page of a thumbnail and the card of the PDF. Embedded into the exported page ahead of player.runtime.css and imported by the editor,
    so that the canvas, the thumbnails and the PDF draw what the player draws. */
 
 /* Forced-viewport iframe (see renderIframe in blocks/iframe/render.js) - the iframe's own inline width/
@@ -85,7 +85,8 @@
   border: 0.08cqw dashed #d4d4d8;
 }
 
-/* A thumbnail loads no page: a grey box with the icon of what it is. */
+/* A thumbnail loads no page: it shows a web page out of focus - one drawn for this (a bar with a menu, a large picture, text and cards), so blurred that
+   nothing on it can be made out - and a white globe on it. */
 .weft-iframe-placeholder {
   box-sizing: border-box;
   width: 100%;
@@ -93,14 +94,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #e4e4e7;
-  color: #a1a1aa;
+  overflow: hidden;
+  background: #94a3b8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='620' viewBox='0 0 960 620' preserveAspectRatio='xMidYMin slice'%3E%3Cfilter id='b' x='-10%25' y='-10%25' width='120%25' height='120%25' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='18'/%3E%3C/filter%3E%3Crect width='960' height='620' fill='%23f8fafc'/%3E%3Cg filter='url(%23b)'%3E%3Crect x='-60' y='-60' width='1080' height='128' rx='0' fill='%231f2937'/%3E%3Ccircle cx='52' cy='34' r='17' fill='%2338bdf8'/%3E%3Crect x='80' y='26' width='110' height='16' rx='4' fill='%23e5e7eb'/%3E%3Crect x='520' y='28' width='62' height='12' rx='4' fill='%239ca3af'/%3E%3Crect x='610' y='28' width='62' height='12' rx='4' fill='%239ca3af'/%3E%3Crect x='700' y='28' width='62' height='12' rx='4' fill='%239ca3af'/%3E%3Crect x='804' y='18' width='112' height='32' rx='16' fill='%233b82f6'/%3E%3Crect x='-60' y='68' width='1080' height='250' rx='0' fill='%2360a5fa'/%3E%3Ccircle cx='740' cy='145' r='46' fill='%23fde68a'/%3E%3Cpath d='M360 318 560 150 720 318Z' fill='%234f46e5'/%3E%3Cpath d='M520 318 760 190 1020 318Z' fill='%230f766e'/%3E%3Crect x='56' y='112' width='370' height='30' rx='4' fill='%23ffffff'/%3E%3Crect x='56' y='154' width='270' height='30' rx='4' fill='%23ffffff'/%3E%3Crect x='56' y='208' width='330' height='11' rx='4' fill='%23e0e7ff'/%3E%3Crect x='56' y='229' width='280' height='11' rx='4' fill='%23e0e7ff'/%3E%3Crect x='56' y='258' width='136' height='36' rx='8' fill='%23f97316'/%3E%3Crect x='56' y='348' width='268' height='108' rx='10' fill='%23fb923c'/%3E%3Crect x='56' y='472' width='170' height='16' rx='4' fill='%23374151'/%3E%3Crect x='56' y='500' width='260' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='56' y='520' width='236' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='56' y='540' width='250' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='56' y='560' width='180' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='346' y='348' width='268' height='108' rx='10' fill='%2334d399'/%3E%3Crect x='346' y='472' width='170' height='16' rx='4' fill='%23374151'/%3E%3Crect x='346' y='500' width='260' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='346' y='520' width='236' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='346' y='540' width='250' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='346' y='560' width='180' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='636' y='348' width='268' height='108' rx='10' fill='%23f472b6'/%3E%3Crect x='636' y='472' width='170' height='16' rx='4' fill='%23374151'/%3E%3Crect x='636' y='500' width='260' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='636' y='520' width='236' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='636' y='540' width='250' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='636' y='560' width='180' height='9' rx='4' fill='%239ca3af'/%3E%3Crect x='-60' y='592' width='1080' height='90' rx='0' fill='%23111827'/%3E%3C/g%3E%3Crect width='960' height='620' fill='%230f172a' opacity='0.3'/%3E%3C/svg%3E") center top / cover no-repeat;
 }
 
 .weft-iframe-placeholder-icon {
   width: 32%;
+  max-height: 64%;
   aspect-ratio: 1;
-  color: #a1a1aa;
+  color: #fff;
+  filter: drop-shadow(0 0 0.5cqw rgba(15, 23, 42, 0.45));
 }
 
 .weft-iframe-placeholder-icon svg {

@@ -178,6 +178,46 @@ Nicht übernommen wird (der Befehl nennt die Folien, `--json` mit festen Codes):
 
 Die Schriften von Office werden durch mitgelieferte ersetzt (Calibri → Lato, Arial → Roboto ...), deshalb können Zeilenumbrüche abweichen. Alte `.ppt`-Dateien und Präsentationen mit Kennwort werden abgelehnt: in PowerPoint als `.pptx` ohne Kennwort speichern.
 
+## H5P importieren: `weft import`
+
+```bash
+npm run weft -- import uebung.h5p                      # schreibt uebung.weft daneben
+npm run weft -- import uebung.h5p -o modul.weft [--force] [--json]
+```
+
+Aus einer H5P-Datei (`.h5p`) wird ein neues Modul. Dasselbe gibt es in der App unter „H5P importieren…". Gelesen werden nur die Inhalte und Medien der Datei; der Programmcode darin wird weder gelesen noch ausgeführt, und von den Texten bleibt nur die Formatierung.
+
+| H5P | in Weft |
+|---|---|
+| Course Presentation | die Folien im Format 2:1, mit den Elementen an ihrem Platz und den Hintergründen; Sprünge zu anderen Folien als unsichtbare Buttons |
+| Interactive Video | das Video füllt die Folie, die Interaktionen hängen an Zeitmarken; Aufgaben halten das Video an |
+| Branching Scenario | Folien, die nur über ihre Buttons verlassen werden |
+| Interactive Book, Column, Question Set | Folien nacheinander, jede Aufgabe mit Platz für sich |
+| Multiple Choice, True/False, Single Choice Set, Summary, Questionnaire | Quiz |
+| Fill in the Blanks, Drag the Words | Lückentext (bei „Drag the Words" stehen die Wörter darüber und werden getippt) |
+| Drag and Drop, Memory Game (Paare aus zwei Bildern) | Zuordnung |
+| Sort the Paragraphs, Image Sequencing | Sortierrätsel |
+| Flashcards, Crossword | Lösungswort, eines nach dem anderen |
+| Dialog Cards, Guess the Answer | Karte, deren Rückseite mit „Weiter" erscheint |
+| Image Hotspots | Bild mit Punkten zum Aufklappen |
+| Image Juxtaposition, Agamotto / Image Slider, Collage | Bild-Slider / Galerie |
+| Text, Tabelle, Bild, Audio, Video, Link, Accordion, Timeline, iFrame | die entsprechenden Blöcke |
+
+Richtige Antworten geben Punkte in einer Variablen; bei einem Question Set setzt die Bestehensgrenze die Variable `success`. Lizenz und Urheberangaben werden übernommen (letztere auf einer Folie am Ende).
+
+Nicht unverändert übernommen wird (`--json` mit festen Codes):
+
+| Code | Was |
+|---|---|
+| `unsupported` | Inhaltstypen, für die Weft nichts hat (zum Beispiel „Mark the Words"): ein Kasten mit der Aufgabenstellung markiert die Stelle |
+| `feedback`, `tips` | Rückmeldungen zu einzelnen Antworten und Tipps (die Erklärung zur richtigen Antwort bleibt) |
+| `drag-words`, `drag-targets` | Wörter zum Ziehen werden getippt; ein Element mit mehreren richtigen Ablagen bekommt eine davon |
+| `own-page` | Aufgaben, die auf der Folie zu klein wären, haben eine eigene Folie |
+| `video-external` | Videos von YouTube und anderswo sind eingebettet; ein Interactive Video damit hat keine Zeitmarken, seine Aufgaben folgen auf eigenen Folien |
+| `video-jumps`, `subtitles` | Sprünge, Lesezeichen und adaptives Verhalten im Video; Untertitel |
+| `question-pool` | zufällige Auswahl aus einem Fragenpool: alle Fragen sind da, in fester Reihenfolge |
+| `external-media`, `missing-media` | Medien, die nicht in der Datei liegen, oder in einem Format, das Weft nicht zeigt |
+
 ## Neu anlegen und ändern: `weft new` / `weft edit`
 
 ```bash

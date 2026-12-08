@@ -82,3 +82,11 @@ export function dataUrl(mimeType: string, bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:${mimeType};base64,${btoa(binary)}`;
 }
+
+/** A file of an import, to be put into the module. */
+export interface ImportedAsset {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}

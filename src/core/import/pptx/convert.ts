@@ -33,7 +33,8 @@ import type { Color, ColorScheme, Fill } from "./colors";
 import { adjustments, customOutline, groupTransform, identity, presetOutline, readXfrm, rotatePoint, roundedCorners } from "./geometry";
 import type { Box, OutlinePath, Transform } from "./geometry";
 import { moveRepeatedIntoLayouts } from "./repeated";
-import { AUDIO_TYPES, IMAGE_TYPES, VIDEO_TYPES, dataUrl, extensionOf, imageSize } from "./media";
+import { AUDIO_TYPES, IMAGE_TYPES, VIDEO_TYPES, dataUrl, extensionOf, imageSize } from "../media";
+import type { ImportedAsset } from "../media";
 import { PICTURE_BULLET, estimateText, fontFor, hasWords, lineHeightOf, listStyleLevel, mergeParagraphStyles, paragraphSize, paragraphsHtml, plainText, readParagraphs, round, runHtml, spacingBefore } from "./text";
 import type { HtmlOptions, Paragraph, ParagraphStyle, TextContext } from "./text";
 import { at, child, childrenNamed, descendants, numberAttr, parseXml } from "./xml";
@@ -68,12 +69,7 @@ export interface ImportReport {
   fonts: { from: string; to: string }[];
 }
 
-export interface ImportedAsset {
-  id: string;
-  fileName: string;
-  mimeType: string;
-  bytes: Uint8Array;
-}
+export type { ImportedAsset };
 
 export interface ImportResult {
   content: WeftModule;

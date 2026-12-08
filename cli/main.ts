@@ -41,7 +41,7 @@ Benutzung:
   weft new <ziel.weft> [--title <text>] [--languages de_DE,fr_FR] [--demo | --empty] [--force]
       Ein neues Modul: ein Layout "Standard" mit Titel-Platzhalter und eine leere Folie; mit --empty gar nichts (kein Layout, keine
       Folie: add_layout und add_page legen sie an), mit --demo das kleine Beispiel.
-  weft import <praesentation.pptx> [-o <ziel.weft>] [--force] [--json]
+  weft import <datei.pptx|datei.h5p> [-o <ziel.weft>] [--force] [--json]
       Macht aus einer PowerPoint-Datei ein neues Modul (Standard: <name>.weft neben der Datei) und sagt, was nicht
       übernommen wurde (Diagramme, Animationen ...). Danach mit validate --layout und render prüfen.
   weft edit <datei> <operationen.json> [-o <ziel.weft>] [--dry-run] [--allow-errors]
@@ -279,7 +279,7 @@ async function run(argv: string[]): Promise<number> {
       return 0;
     }
     case "import": {
-      if (!rest[0]) throw new CliError("Welche Datei? weft import <praesentation.pptx> [-o <ziel.weft>]");
+      if (!rest[0]) throw new CliError("Welche Datei? weft import <datei.pptx|datei.h5p> [-o <ziel.weft>]");
       const output = typeof flags.get("output") === "string" ? (flags.get("output") as string) : undefined;
       const outcome = importPresentationFile(rest[0], { output, force: flags.has("force") });
       if (json) console.log(JSON.stringify({ file: outcome.target, ...outcome.report }, null, 2));

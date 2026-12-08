@@ -264,13 +264,13 @@ const TOOLS: Tool[] = [
   {
     name: "weft_import",
     description:
-      "Macht aus einer PowerPoint-Datei (.pptx) ein neues Lernmodul und sagt, was nicht übernommen wurde. Danach mit weft_validate (layout) und " +
+      "Macht aus einer PowerPoint-Datei (.pptx) oder einem H5P-Inhalt (.h5p) ein neues Lernmodul und sagt, was nicht übernommen wurde. Danach mit weft_validate (layout) und " +
       "weft_render prüfen, mit weft_edit nacharbeiten.",
     inputSchema: {
       type: "object",
       properties: {
-        file: { type: "string", description: "Pfad der .pptx-Datei." },
-        output: { type: "string", description: "Pfad der neuen .weft-Datei. Standard: <name>.weft neben der Präsentation." },
+        file: { type: "string", description: "Pfad der .pptx- oder .h5p-Datei." },
+        output: { type: "string", description: "Pfad der neuen .weft-Datei. Standard: <name>.weft neben der Datei." },
         force: { type: "boolean", description: "Eine vorhandene Datei überschreiben." },
       },
       required: ["file"],

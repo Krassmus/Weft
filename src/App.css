@@ -7314,7 +7314,7 @@ h2.weft-inspector-header {
   background: var(--weft-accent-soft);
 }
 
-/* What an import of a PowerPoint file says (PresentationImportDialog). */
+/* What an import of a PowerPoint or H5P file says (PresentationImportDialog). */
 .weft-import-report {
   margin: 4px 0 12px;
   padding-left: 20px;

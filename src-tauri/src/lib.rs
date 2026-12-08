@@ -80,6 +80,7 @@ struct MenuStrings {
     duplicate: &'static str,
     open: &'static str,
     import_pptx: &'static str,
+    import_h5p: &'static str,
     recent: &'static str,
     no_recent: &'static str,
     join: &'static str,
@@ -113,6 +114,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Duplizieren",
             open: "Öffnen…",
             import_pptx: "PowerPoint importieren…",
+            import_h5p: "H5P importieren…",
             recent: "Zuletzt geöffnet",
             no_recent: "Keine Dateien",
             join: "Einladung beitreten…",
@@ -142,6 +144,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Duplicar",
             open: "Abrir…",
             import_pptx: "Importar PowerPoint…",
+            import_h5p: "Importar H5P…",
             recent: "Abrir recientes",
             no_recent: "Sin archivos",
             join: "Unirse a una invitación…",
@@ -171,6 +174,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Dupliquer",
             open: "Ouvrir…",
             import_pptx: "Importer PowerPoint…",
+            import_h5p: "Importer H5P…",
             recent: "Ouvrir récent",
             no_recent: "Aucun fichier",
             join: "Rejoindre une invitation…",
@@ -200,6 +204,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Duplicar",
             open: "Abrir…",
             import_pptx: "Importar PowerPoint…",
+            import_h5p: "Importar H5P…",
             recent: "Abrir recentes",
             no_recent: "Nenhum arquivo",
             join: "Entrar em um convite…",
@@ -229,6 +234,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Duplica",
             open: "Apri…",
             import_pptx: "Importa PowerPoint…",
+            import_h5p: "Importa H5P…",
             recent: "Apri recenti",
             no_recent: "Nessun file",
             join: "Partecipa a un invito…",
@@ -258,6 +264,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Çoğalt",
             open: "Aç…",
             import_pptx: "PowerPoint içe aktar…",
+            import_h5p: "H5P içe aktar…",
             recent: "Son kullanılanları aç",
             no_recent: "Dosya yok",
             join: "Davete katıl…",
@@ -287,6 +294,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Duplikuj",
             open: "Otwórz…",
             import_pptx: "Importuj PowerPoint…",
+            import_h5p: "Importuj H5P…",
             recent: "Otwórz ostatnie",
             no_recent: "Brak plików",
             join: "Dołącz do zaproszenia…",
@@ -316,6 +324,7 @@ fn menu_strings(lang: &str) -> MenuStrings {
             duplicate: "Duplicate",
             open: "Open…",
             import_pptx: "Import PowerPoint…",
+            import_h5p: "Import H5P…",
             recent: "Open Recent",
             no_recent: "No Files",
             join: "Join Invitation…",
@@ -411,6 +420,7 @@ fn build_menu(app_handle: &AppHandle, lang: &str, recent: &[String], player: boo
     let duplicate_item = MenuItem::with_id(app_handle, "weft-duplicate", strings.duplicate, editing, None::<&str>)?;
     let open_item = MenuItem::with_id(app_handle, "weft-open", strings.open, true, Some("CmdOrCtrl+O"))?;
     let import_item = MenuItem::with_id(app_handle, "weft-import-pptx", strings.import_pptx, true, None::<&str>)?;
+    let import_h5p_item = MenuItem::with_id(app_handle, "weft-import-h5p", strings.import_h5p, true, None::<&str>)?;
     // The files opened or saved last (ids "weft-recent-<position>", see on_menu_event).
     let recent_items: Vec<MenuItem<Wry>> = if recent.is_empty() {
         vec![MenuItem::with_id(app_handle, "weft-recent-none", strings.no_recent, false, None::<&str>)?]
@@ -440,6 +450,7 @@ fn build_menu(app_handle: &AppHandle, lang: &str, recent: &[String], player: boo
         &open_item,
         &recent_menu,
         &import_item,
+        &import_h5p_item,
         &join_item,
         &save_item,
         &save_as_item,
@@ -862,6 +873,9 @@ pub fn run() {
                     }
                     "weft-import-pptx" => {
                         let _ = app_handle.emit("weft://menu-import-pptx", ());
+                    }
+                    "weft-import-h5p" => {
+                        let _ = app_handle.emit("weft://menu-import-h5p", ());
                     }
                     "weft-join" => {
                         let _ = app_handle.emit("weft://menu-join", ());

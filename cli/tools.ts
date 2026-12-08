@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { importPptx, PptxError } from "../src/core/import/pptx/convert";
+import { H5pError, importH5p } from "../src/core/import/h5p/convert";
+import type { H5pReport } from "../src/core/import/h5p/convert";
+import { h5pIssueLines, h5pLabels } from "../src/core/import/h5p/messages";
 import type { ImportReport as PresentationReport } from "../src/core/import/pptx/convert";
 import { issueLines, pptxLabels, repeatedLine } from "../src/core/import/pptx/messages";
 import { tr } from "../src/core/i18n/tr";
@@ -196,16 +199,33 @@ export function newFile(output: string, options: Parameters<typeof createModule>
   return { target: output };
 }
 
-// ---- PowerPoint -----------------------------------------------------------------------------------------------------------------
+// ---- PowerPoint and H5P ---------------------------------------------------------------------------------------------------------
 
 export interface PresentationImportOutcome {
   target: string;
-  report: PresentationReport;
+  report: PresentationReport | H5pReport;
   /** The report in words, in the tool's language. */
   summary: string;
 }
 
-/** A .pptx file as a new module next to it (or at `output`): see core/import/pptx/. */
+/** An .h5p file as a new module next to it (or at `output`): see core/import/h5p/. */
+function importH5pFile(file: string, bytes: Uint8Array, options: { output?: string; force?: boolean }): PresentationImportOutcome {
+  let result: ReturnType<typeof importH5p>;
+  try {
+    result = importH5p(bytes, { fileName: file, labels: h5pLabels() });
+  } catch (error) {
+    if (error instanceof H5pError) throw new CliError(tr("ui.h5p_not_h5p"));
+    throw error;
+  }
+  const target = options.output ?? join(dirname(file), `${basename(file, extname(file))}.weft`);
+  writeWeft("", { formatVersion: CURRENT_FORMAT_VERSION, content: result.content }, target, options.force, result.assets);
+  const { report } = result;
+  const lines = h5pIssueLines(report).map((line) => `  [${line.code}] ${line.text}${line.details ? `: ${line.details}` : ""}`);
+  const summary = [tr("ui.h5p_report_pages", { n: report.pages }), ...(lines.length > 0 ? [`${tr("ui.pptx_report_not_taken")}:`, ...lines] : [])].join("\n");
+  return { target, report, summary };
+}
+
+/** A .pptx (core/import/pptx/) or .h5p file as a new module next to it (or at `output`). */
 export function importPresentationFile(file: string, options: { output?: string; force?: boolean } = {}): PresentationImportOutcome {
   let bytes: Uint8Array;
   try {
@@ -213,6 +233,7 @@ export function importPresentationFile(file: string, options: { output?: string;
   } catch (error) {
     throw new CliError(`Die Datei „${file}" lässt sich nicht lesen: ${(error as Error).message}`);
   }
+  if (/\.h5p$/i.test(file)) return importH5pFile(file, bytes, options);
   let result: ReturnType<typeof importPptx>;
   try {
     result = importPptx(bytes, { fileName: file, labels: pptxLabels() });

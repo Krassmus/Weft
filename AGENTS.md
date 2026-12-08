@@ -21,7 +21,7 @@ nothing) → `weft validate module.weft --layout` (also tells what does not fit 
 and `weft render module.weft --all -o pictures/` (look at the result) → repeat. `weft inspect` shows what is in a module, `weft schema <kind>`
 how a block looks, `weft text export` / `weft text import` translate it.
 
-**Starting from PowerPoint:** `weft import talk.pptx` makes `talk.weft` out of a presentation and says what did not come over; then check it with `validate --layout` and `render` and improve it with `weft edit`.
+**Starting from PowerPoint or H5P:** `weft import talk.pptx` (or `exercise.h5p`) makes a `.weft` file out of it and says what did not come over; then check it with `validate --layout` and `render` and improve it with `weft edit`.
 
 **Live in the open app:** if the person has the Weft desktop app open, `weft status` (MCP: `weft_status`) says so, and `weft inspect`, `weft validate`, `weft render`, `weft play` and `weft edit operations.json` called WITHOUT a file work on the module that is open there - every change shows up in the app at once as one undoable step. `weft open module.weft` puts a file into the app. The person allows this in the app's settings (KI-Assistenten) - that section exists on Windows only; on the Mac and on Linux it is hidden and the door is off (see `docs/cli.md`).
 

@@ -11,6 +11,7 @@ export type MenuCommand =
   | "duplicate"
   | "open"
   | "importPptx"
+  | "importH5p"
   | "save"
   | "saveAs"
   | "export"
@@ -43,6 +44,7 @@ function items(): ({ command: MenuCommand; label: string } | "separator")[] {
     "separator",
     { command: "open", label: library ? "Lernmodule…" : tr("ui.open_2") },
     { command: "importPptx", label: tr("ui.import_powerpoint") },
+    { command: "importH5p", label: tr("ui.import_h5p") },
     { command: "join", label: tr("ui.join_invitation") },
     "separator",
     { command: "save", label: tr("ui.save") },

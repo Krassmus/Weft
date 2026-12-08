@@ -21,6 +21,7 @@ import { LoadBar, useOpenProgress } from "./openProgress";
 import type { OpenProgress } from "./openProgress";
 import { PrivacyPage } from "./PrivacyPage";
 import "./start.css";
+import type { ImportKind } from "../../core/io/importPresentation";
 
 /** What the start screen can make happen - EditorShell.tsx knows how (asking before something unsaved is replaced, and so on). */
 export interface StartActions {
@@ -28,7 +29,8 @@ export interface StartActions {
   onNew: () => void;
   /** The file dialog (on a tablet: the library). */
   onOpenFile: () => void;
-  onImportPresentation: () => void;
+  /** A new module made of a PowerPoint or H5P file. */
+  onImport: (kind: ImportKind) => void;
   onOpenPath: (path: string) => Promise<void>;
   /** A template or an example: a module of its own, made from a copy of the file. */
   /** `title`: the module's title in the language of the interface, where the catalogue has one (the module opens in that language). */
@@ -396,8 +398,11 @@ function ProjectsSection({ actions, progress }: { actions: StartActions; progres
         <button type="button" className="weft-start-link" onClick={actions.onOpenFile}>
           {tr("ui.start_open_file")}
         </button>
-        <button type="button" className="weft-start-link" onClick={actions.onImportPresentation}>
+        <button type="button" className="weft-start-link" onClick={() => actions.onImport("pptx")}>
           {tr("ui.import_powerpoint")}
+        </button>
+        <button type="button" className="weft-start-link" onClick={() => actions.onImport("h5p")}>
+          {tr("ui.import_h5p")}
         </button>
         {projects && projects.length > PROJECTS_SHOWN && (
           <button type="button" className="weft-start-link" onClick={() => setAll((v) => !v)}>

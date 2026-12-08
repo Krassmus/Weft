@@ -46,7 +46,8 @@ import { enterFullscreenPreview, watchFullscreenExit } from "../../core/window/f
 import { Canvas } from "./Canvas";
 import { AppBar } from "./FileMenu";
 import type { MenuCommand } from "./FileMenu";
-import { documentFromPresentation, pickPresentationFile } from "../../core/io/importPresentation";
+import { documentFromImport, pickImportFile } from "../../core/io/importPresentation";
+import type { ImportKind } from "../../core/io/importPresentation";
 import { PresentationImportDialog, useImportReport } from "./PresentationImportDialog";
 import { CollabDialogs } from "./CollabDialogs";
 import { FolderLostDialog } from "./FolderLostDialog";
@@ -433,7 +434,7 @@ export function EditorShell() {
   const handleExportPdfRef = useRef<() => void>(() => {});
   const handleOpenRef = useRef<() => void>(() => {});
   const handleNewRef = useRef<() => void>(() => {});
-  const handleImportPresentationRef = useRef<() => void>(() => {});
+  const handleImportRef = useRef<(kind: ImportKind) => void>(() => {});
   // (Declared up here with the other refs: a hook below the early return for the presentation would crash Abspielen - see the comment at the top.)
   const handleUseModuleRef = useRef<(bytes: Uint8Array, title?: string) => Promise<void>>(async () => undefined);
   const showStartRef = useRef<() => void>(() => {});
@@ -513,7 +514,10 @@ export function EditorShell() {
       if (!presentingRef.current) handleOpenRecentRef.current(event.payload);
     });
     const unlistenImport = listen("weft://menu-import-pptx", () => {
-      if (!presentingRef.current) handleImportPresentationRef.current();
+      if (!presentingRef.current) handleImportRef.current("pptx");
+    });
+    const unlistenImportH5p = listen("weft://menu-import-h5p", () => {
+      if (!presentingRef.current) handleImportRef.current("h5p");
     });
     const unlistenJoin = listen("weft://menu-join", () => {
       if (!presentingRef.current) useCollabDialog.getState().show("join");
@@ -546,6 +550,7 @@ export function EditorShell() {
       void unlistenOpenRecent.then((fn) => fn());
       void unlistenJoin.then((fn) => fn());
       void unlistenImport.then((fn) => fn());
+      void unlistenImportH5p.then((fn) => fn());
       void unlistenMerge.then((fn) => fn());
       void unlistenPlay.then((fn) => fn());
       void unlistenPlayInWindow.then((fn) => fn());
@@ -631,7 +636,9 @@ export function EditorShell() {
       case "open":
         return void handleOpenRef.current();
       case "importPptx":
-        return void handleImportPresentationRef.current();
+        return void handleImportRef.current("pptx");
+      case "importH5p":
+        return void handleImportRef.current("h5p");
       case "join":
         return void useCollabDialog.getState().show("join");
       case "settings":
@@ -860,20 +867,20 @@ export function EditorShell() {
   }
   handleNewRef.current = handleNew;
 
-  // A PowerPoint file becomes a new module that has no file yet (see core/import/pptx/); a report says what did not come over.
-  async function handleImportPresentation() {
+  // A PowerPoint or H5P file becomes a new module that has no file yet (see core/import/); a report says what did not come over.
+  async function handleImport(kind: ImportKind) {
     try {
       if (!(await confirmLeave())) return;
-      const picked = await pickPresentationFile();
+      const picked = await pickImportFile(kind);
       if (!picked) return;
-      // (A large presentation takes a moment: the bar is on screen before the work begins.)
+      // (A large file takes a moment: the bar is on screen before the work begins.)
       await showOpeningBar(picked.bytes.length);
-      const { doc: imported, report } = documentFromPresentation(picked.bytes, picked.name);
+      const { doc: imported, outcome } = documentFromImport(kind, picked.bytes, picked.name);
       // The editor takes note of the new files before the module that shows them is there (as it does when a file is opened, where reading takes a while).
       await new Promise((resolve) => setTimeout(resolve, 0));
       setCopyNotice(null);
       await startUnsavedDocument(imported);
-      useImportReport.setState({ report });
+      useImportReport.setState({ outcome });
     } catch (err) {
       hideOpeningBar();
       alert(`${t("toolbar.openFailed")}\n${errorMessage(err)}`);
@@ -881,7 +888,7 @@ export function EditorShell() {
       hideOpeningBar();
     }
   }
-  handleImportPresentationRef.current = handleImportPresentation;
+  handleImportRef.current = handleImport;
 
   // A module that comes with Weft (a template, an example - see features/start/) becomes a module of its own: a copy under a new id and
   // with an editing history of its own, not yet saved anywhere.
@@ -1049,7 +1056,7 @@ export function EditorShell() {
           actions={{
             onNew: () => void handleNewRef.current(),
             onOpenFile: () => void handleOpenRef.current(),
-            onImportPresentation: () => void handleImportPresentationRef.current(),
+            onImport: (kind) => void handleImportRef.current(kind),
             onOpenPath: async (path) => void (await handleOpenRecentRef.current(path, { ownBar: true })),
             onUseModule: (bytes, title) => handleUseModule(bytes, title),
             onPlay: (bytes, title) => handlePlayModule(bytes, title),

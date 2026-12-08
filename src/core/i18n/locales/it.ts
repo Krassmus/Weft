@@ -1330,4 +1330,10 @@ export const it: Record<TranslationKey, string> = {
   "ui.h5p_label_unsupported": "Non è stato possibile importare un contenuto H5P di tipo «{type}».",
   "ui.h5p_label_at_time": "A {time}",
   "ui.h5p_label_answer": "La tua risposta",
+  "ui.h5p_download_title": "Scaricare il video?",
+  "ui.h5p_download_question": "Il video non è nel file, ma su {host}. Weft deve scaricarlo e inserirlo nel modulo? Solo così avrà i segni temporali; altrimenti viene incorporato da lì.",
+  "ui.h5p_download_yes": "Scarica",
+  "ui.h5p_download_no": "Solo incorpora",
+  "ui.h5p_downloaded": "Scaricato: {url} ({mb} MB)",
+  "ui.h5p_issue_video_download": "Video che non è stato possibile scaricare",
 };

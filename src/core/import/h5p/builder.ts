@@ -17,6 +17,7 @@ export type H5pIssueCode =
   | "unsupported"
   | "external-media"
   | "video-external"
+  | "video-download"
   | "missing-media"
   | "feedback"
   | "tips"
@@ -113,6 +114,8 @@ export class Builder {
     readonly labels: H5pLabels,
     /** Width divided by height of the slides. */
     readonly aspect: number,
+    /** Files that lie elsewhere and have been fetched, by their address (see remote.ts). */
+    readonly downloads: ReadonlyMap<string, Uint8Array> = new Map(),
   ) {}
 
   issue(code: H5pIssueCode, detail?: string): void {
@@ -141,15 +144,20 @@ export class Builder {
     const file = (value ?? {}) as H5pFile;
     const path = typeof file.path === "string" ? file.path : "";
     if (!path) return null;
-    if (/^[a-z]+:\/\//i.test(path)) {
+    const elsewhere = /^([a-z]+:)?\/\//i.test(path);
+    const fetched = elsewhere ? this.downloads.get(path.replace(/^\/\//, "https://")) : undefined;
+    if (elsewhere && !fetched) {
       this.issue("external-media", path);
       return null;
     }
     const known = this.assetByPath.get(path);
     if (known) return known;
-    const bytes = this.source.file(path);
+    const bytes = fetched ?? this.source.file(path);
     const types = kind === "image" ? IMAGE_TYPES : kind === "video" ? VIDEO_TYPES : AUDIO_TYPES;
-    const clean = path.replace(/#.*$/, "");
+    // (An address may end in a question; one without an ending is taken for what the file says it is.)
+    let clean = path.replace(/#.*$/, "");
+    if (fetched) clean = clean.replace(/\?.*$/, "");
+    if (fetched && !types[extensionOf(clean)]) clean += `.${(file.mime ?? "").split("/")[1] || "mp4"}`;
     const mimeType = types[extensionOf(clean)];
     if (!bytes || !mimeType) {
       this.issue("missing-media", clean);

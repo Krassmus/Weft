@@ -252,8 +252,8 @@ export function lineHtml(source: string): string {
   return walk(parseHtml(source)).replace(/(<br>|\s)+$/, "").trim();
 }
 
-/** The words alone, a line for every paragraph. */
-export function plain(source: string): string {
+/** The words alone, a line for every paragraph; `bullet` is written in front of the entries of a list. */
+export function plain(source: string, bullet = ""): string {
   const walk = (nodes: HtmlNode[]): string =>
     nodes
       .map((node) => {
@@ -261,6 +261,7 @@ export function plain(source: string): string {
         if (HIDDEN.has(node.tag)) return "";
         if (node.tag === "br") return "\n";
         const content = walk(node.children);
+        if (node.tag === "li" && bullet) return `${bullet}${content.trim()}\n`;
         return BLOCKS.has(node.tag) || node.tag === "li" || node.tag === "tr" ? `${content}\n` : node.tag === "td" || node.tag === "th" ? `${content} ` : content;
       })
       .join("");

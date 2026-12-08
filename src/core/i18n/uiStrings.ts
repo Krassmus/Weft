@@ -1214,6 +1214,12 @@ export const uiEn = {
   "ui.h5p_label_unsupported": "H5P content of the type “{type}” could not be imported.",
   "ui.h5p_label_at_time": "At {time}",
   "ui.h5p_label_answer": "Your answer",
+  "ui.h5p_download_title": "Download the video?",
+  "ui.h5p_download_question": "The video is not inside the file but at {host}. Should Weft download it and put it into the module? Only then does it have time marks; otherwise it is embedded from there.",
+  "ui.h5p_download_yes": "Download",
+  "ui.h5p_download_no": "Only embed",
+  "ui.h5p_downloaded": "Downloaded: {url} ({mb} MB)",
+  "ui.h5p_issue_video_download": "Videos that could not be downloaded",
 } as const;
 
 export const uiDe: Record<keyof typeof uiEn, string> = {
@@ -2427,4 +2433,10 @@ export const uiDe: Record<keyof typeof uiEn, string> = {
   "ui.h5p_label_unsupported": "Ein H5P-Inhalt vom Typ „{type}“ ließ sich nicht importieren.",
   "ui.h5p_label_at_time": "Bei {time}",
   "ui.h5p_label_answer": "Deine Antwort",
+  "ui.h5p_download_title": "Video herunterladen?",
+  "ui.h5p_download_question": "Das Video liegt nicht in der Datei, sondern unter {host}. Soll Weft es herunterladen und ins Modul packen? Nur dann hat es Zeitmarken; sonst wird es von dort eingebettet.",
+  "ui.h5p_download_yes": "Herunterladen",
+  "ui.h5p_download_no": "Nur einbetten",
+  "ui.h5p_downloaded": "Heruntergeladen: {url} ({mb} MB)",
+  "ui.h5p_issue_video_download": "Videos, die sich nicht herunterladen ließen",
 };

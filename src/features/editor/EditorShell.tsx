@@ -46,7 +46,7 @@ import { enterFullscreenPreview, watchFullscreenExit } from "../../core/window/f
 import { Canvas } from "./Canvas";
 import { AppBar } from "./FileMenu";
 import type { MenuCommand } from "./FileMenu";
-import { documentFromImport, pickImportFile } from "../../core/io/importPresentation";
+import { documentFromImport, fetchImportVideos, pickImportFile } from "../../core/io/importPresentation";
 import type { ImportKind } from "../../core/io/importPresentation";
 import { PresentationImportDialog, useImportReport } from "./PresentationImportDialog";
 import { CollabDialogs } from "./CollabDialogs";
@@ -873,9 +873,10 @@ export function EditorShell() {
       if (!(await confirmLeave())) return;
       const picked = await pickImportFile(kind);
       if (!picked) return;
+      const fetched = await fetchImportVideos(kind, picked.bytes, () => showOpeningBar(picked.bytes.length));
       // (A large file takes a moment: the bar is on screen before the work begins.)
       await showOpeningBar(picked.bytes.length);
-      const { doc: imported, outcome } = documentFromImport(kind, picked.bytes, picked.name);
+      const { doc: imported, outcome } = documentFromImport(kind, picked.bytes, picked.name, fetched);
       // The editor takes note of the new files before the module that shows them is there (as it does when a file is opened, where reading takes a while).
       await new Promise((resolve) => setTimeout(resolve, 0));
       setCopyNotice(null);

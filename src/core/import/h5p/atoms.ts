@@ -32,6 +32,12 @@ export function realTitle(node: H5pNode): string {
   return !title || /^untitled\b/i.test(title) || title === typeName(node.library) ? "" : title;
 }
 
+/** A heading, unless the text below it begins with the very same words (H5P often names a task after its question). */
+function heading(title: string | undefined, text: string): string | undefined {
+  const bare = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  return title && !bare(plain(text)).startsWith(bare(title)) ? title : undefined;
+}
+
 /** The same order for the same words, but not the one of the file - which for some types says which answer is the right one. */
 export function shuffled<T>(items: T[], seed: string): T[] {
   let state = 2166136261;
@@ -114,8 +120,10 @@ function embedAddress(url: string): string | null {
 
 export function videoSource(b: Builder, files: unknown): { assetId: string } | { url: string } | null {
   const all = list(files).map(obj);
-  const outside = all.find((f) => /^(https?:)?\/\//i.test(str(f.path)));
-  const inside = all.find((f) => f !== outside && str(f.path));
+  const isOutside = (f: Params) => /^(https?:)?\/\//i.test(str(f.path));
+  const fetched = all.find((f) => b.downloads.has(str(f.path).replace(/^\/\//, "https://")));
+  const outside = all.find(isOutside);
+  const inside = fetched ?? all.find((f) => !isOutside(f) && str(f.path));
   if (inside) {
     const asset = b.asset(inside, "video");
     if (asset) return { assetId: asset.id };
@@ -235,7 +243,7 @@ export function quizAtom(b: Builder, question: Question): Atom {
   const html = richHtml(question.question);
   return {
     task: true,
-    title: question.title,
+    title: heading(question.title, question.question),
     height: (width) =>
       b.textHeight(question.question, width, 2.1) +
       b.vertical(sum(question.options.map((o) => Math.max(1, Math.ceil(plain(o.html).length / Math.max(10, (width - 6) / 0.9))) * 2.3 + 1.9)) + 6) +
@@ -337,7 +345,7 @@ function clozeAtom(b: Builder, gaps: Gaps): Atom {
   const introHeight = (width: number) => (plain(gaps.intro) ? b.textHeight(gaps.intro, width, 2.2) : 0);
   return {
     task: true,
-    title: gaps.name,
+    title: heading(gaps.name, gaps.intro),
     height: (width) => introHeight(width) + b.textHeight(gaps.html, width, 2.2) * 1.25 + b.vertical(7),
     place: (page, at) => {
       const top = Math.min(introHeight(at.width), at.height * 0.45);
@@ -447,15 +455,29 @@ function dragQuestion(b: Builder, node: H5pNode): Atom[] {
         };
         const sources: MatchItem[] = [];
         const pairs: Record<string, string> = {};
-        const targets: MatchItem[] = zones.map((zone) => ({
-          id: createId(),
-          kind: "text",
-          text: zone.showLabel === true || !background ? plain(str(zone.label)).replace(/\n/g, " ") : "",
-          x: round(num(zone.x)),
-          y: round(num(zone.y)),
-        }));
+        // A place without a name that lies right on a picture is that picture: things are dragged onto it.
+        const rect = (e: Params) => ({ x: num(e.x), y: num(e.y), width: acrossOf(e.width), height: downOf(e.height) });
+        const shared = (one: Box, other: Box) => {
+          const across = Math.min(one.x + one.width, other.x + other.width) - Math.max(one.x, other.x);
+          const down = Math.min(one.y + one.height, other.y + other.height) - Math.max(one.y, other.y);
+          return across > 0 && down > 0 ? (across * down) / Math.max(one.width * one.height, other.width * other.height) : 0;
+        };
+        const taken = new Set<number>();
+        const targets: MatchItem[] = zones.map((zone) => {
+          const label = plain(str(zone.label)).replace(/\n/g, " ");
+          const place = { id: createId(), x: round(num(zone.x)), y: round(num(zone.y)) };
+          const under = zone.showLabel === true ? -1 : elements.findIndex((e, i) => !taken.has(i) && !draggable(e, i) && typeName(nodeOf(e.type)?.library ?? "") === "Image" && shared(rect(zone), rect(e)) > 0.6);
+          const picture = under >= 0 ? nodeOf(elements[under].type)! : null;
+          const asset = picture ? b.asset(picture.params.file, "image") : null;
+          if (asset) {
+            taken.add(under);
+            return { ...place, kind: "image", assetId: asset.id, text: label || plain(str(picture!.params.alt)) };
+          }
+          return { ...place, kind: "text", text: zone.showLabel === true || !background ? label : "" };
+        });
         const sourceElements: Params[] = [];
         elements.forEach((element, index) => {
+          if (taken.has(index)) return;
           const inner = nodeOf(element.type);
           if (!draggable(element, index)) {
             // Something that only stands there.
@@ -478,8 +500,8 @@ function dragQuestion(b: Builder, node: H5pNode): Atom[] {
           });
         });
         const cardSize = (all: Params[]) => ({
-          width: round(Math.min(60, Math.max(6, median(all.map((e) => acrossOf(e.width)))))),
-          height: round(Math.min(60, Math.max(6, median(all.map((e) => downOf(e.height)))))),
+          width: round(Math.min(80, Math.max(6, median(all.map((e) => acrossOf(e.width)))))),
+          height: round(Math.min(80, Math.max(6, median(all.map((e) => downOf(e.height)))))),
         });
         b.maxPoints += Object.keys(pairs).length;
         page.add({

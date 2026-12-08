@@ -1,10 +1,11 @@
-import { open } from "@tauri-apps/plugin-dialog";
+import { confirm, open } from "@tauri-apps/plugin-dialog";
 import { tempDir } from "@tauri-apps/api/path";
 import { readFile, remove } from "@tauri-apps/plugin-fs";
 import { useAssetStore } from "../assets/assetStore";
 import { H5pError, importH5p } from "../import/h5p/convert";
 import type { H5pReport } from "../import/h5p/convert";
 import { h5pLabels } from "../import/h5p/messages";
+import { fetchVideos, remoteVideos } from "../import/h5p/remote";
 import type { ImportedAsset } from "../import/media";
 import { importPptx, PptxError } from "../import/pptx/convert";
 import type { ImportReport } from "../import/pptx/convert";
@@ -48,6 +49,33 @@ export async function pickImportFile(kind: ImportKind): Promise<{ bytes: Uint8Ar
   });
 }
 
+/** Videos of an H5P file that were fetched before it is imported. */
+export type ImportDownloads = { downloads?: ReadonlyMap<string, Uint8Array>; failedDownloads?: string[] };
+
+/**
+ * An H5P file may only name its video by an address. With time marks it has to be a file of the module, so the person is asked whether to fetch it
+ * (the address is somewhere on the web); without a yes - and in a file that is none of H5P, which documentFromImport says - there is nothing to fetch.
+ * `working` is called when the fetching begins.
+ */
+export async function fetchImportVideos(kind: ImportKind, bytes: Uint8Array, working: () => Promise<void>): Promise<ImportDownloads> {
+  if (kind !== "h5p") return {};
+  let videos: ReturnType<typeof remoteVideos>;
+  try {
+    videos = remoteVideos(bytes);
+  } catch {
+    return {};
+  }
+  if (videos.length === 0) return {};
+  const question = tr("ui.h5p_download_question", { host: [...new Set(videos.map((v) => v.host))].join(", ") });
+  const yes = runsInTauri()
+    ? await confirm(question, { title: tr("ui.h5p_download_title"), kind: "info", okLabel: tr("ui.h5p_download_yes"), cancelLabel: tr("ui.h5p_download_no") })
+    : window.confirm(question);
+  if (!yes) return {};
+  await working();
+  const { downloads, failed } = await fetchVideos(videos);
+  return { downloads, failedDownloads: failed.map((f) => f.url) };
+}
+
 /** A module that has no file yet; its pictures and videos are put where the editor looks for them. */
 function documentOf(content: WeftModule, assets: ImportedAsset[]): WeftDocument {
   const setAsset = useAssetStore.getState().setAsset;
@@ -56,10 +84,10 @@ function documentOf(content: WeftModule, assets: ImportedAsset[]): WeftDocument 
 }
 
 /** The chosen file as a new module, with what the import has to say about it. */
-export function documentFromImport(kind: ImportKind, bytes: Uint8Array, fileName: string): { doc: WeftDocument; outcome: ImportOutcome } {
+export function documentFromImport(kind: ImportKind, bytes: Uint8Array, fileName: string, fetched: ImportDownloads = {}): { doc: WeftDocument; outcome: ImportOutcome } {
   try {
     if (kind === "h5p") {
-      const { content, assets, report } = importH5p(bytes, { fileName, labels: h5pLabels() });
+      const { content, assets, report } = importH5p(bytes, { fileName, labels: h5pLabels(), ...fetched });
       return { doc: documentOf(content, assets), outcome: { kind, report } };
     }
     const { content, assets, report } = importPptx(bytes, { fileName, labels: pptxLabels() });

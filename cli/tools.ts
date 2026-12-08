@@ -1,9 +1,10 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { importPptx, PptxError } from "../src/core/import/pptx/convert";
 import { H5pError, importH5p } from "../src/core/import/h5p/convert";
 import type { H5pReport } from "../src/core/import/h5p/convert";
 import { h5pIssueLines, h5pLabels } from "../src/core/import/h5p/messages";
+import { fetchVideos, remoteVideos } from "../src/core/import/h5p/remote";
 import type { ImportReport as PresentationReport } from "../src/core/import/pptx/convert";
 import { issueLines, pptxLabels, repeatedLine } from "../src/core/import/pptx/messages";
 import { tr } from "../src/core/i18n/tr";
@@ -208,25 +209,38 @@ export interface PresentationImportOutcome {
   summary: string;
 }
 
+export interface ImportFileOptions {
+  output?: string;
+  force?: boolean;
+  /** false: videos that an H5P file only names by their address are not fetched, only embedded from there (without time marks). */
+  download?: boolean;
+}
+
 /** An .h5p file as a new module next to it (or at `output`): see core/import/h5p/. */
-function importH5pFile(file: string, bytes: Uint8Array, options: { output?: string; force?: boolean }): PresentationImportOutcome {
+async function importH5pFile(file: string, bytes: Uint8Array, options: ImportFileOptions): Promise<PresentationImportOutcome> {
+  const target = options.output ?? join(dirname(file), `${basename(file, extname(file))}.weft`);
+  // (Said before anything is fetched, not after.)
+  if (existsSync(target) && !options.force) throw new CliError(`Die Datei „${target}" gibt es schon. Anderen Namen mit -o wählen oder --force zum Überschreiben.`);
   let result: ReturnType<typeof importH5p>;
+  let downloaded: string[] = [];
   try {
-    result = importH5p(bytes, { fileName: file, labels: h5pLabels() });
+    const videos = options.download === false ? [] : remoteVideos(bytes);
+    const fetched = await fetchVideos(videos);
+    downloaded = fetched.got.map(({ url, size }) => tr("ui.h5p_downloaded", { url, mb: (size / 1024 / 1024).toFixed(1) }));
+    result = importH5p(bytes, { fileName: file, labels: h5pLabels(), downloads: fetched.downloads, failedDownloads: fetched.failed.map((f) => `${f.url} (${f.reason})`) });
   } catch (error) {
     if (error instanceof H5pError) throw new CliError(tr("ui.h5p_not_h5p"));
     throw error;
   }
-  const target = options.output ?? join(dirname(file), `${basename(file, extname(file))}.weft`);
   writeWeft("", { formatVersion: CURRENT_FORMAT_VERSION, content: result.content }, target, options.force, result.assets);
   const { report } = result;
   const lines = h5pIssueLines(report).map((line) => `  [${line.code}] ${line.text}${line.details ? `: ${line.details}` : ""}`);
-  const summary = [tr("ui.h5p_report_pages", { n: report.pages }), ...(lines.length > 0 ? [`${tr("ui.pptx_report_not_taken")}:`, ...lines] : [])].join("\n");
+  const summary = [...downloaded, tr("ui.h5p_report_pages", { n: report.pages }), ...(lines.length > 0 ? [`${tr("ui.pptx_report_not_taken")}:`, ...lines] : [])].join("\n");
   return { target, report, summary };
 }
 
 /** A .pptx (core/import/pptx/) or .h5p file as a new module next to it (or at `output`). */
-export function importPresentationFile(file: string, options: { output?: string; force?: boolean } = {}): PresentationImportOutcome {
+export async function importPresentationFile(file: string, options: ImportFileOptions = {}): Promise<PresentationImportOutcome> {
   let bytes: Uint8Array;
   try {
     bytes = new Uint8Array(readFileSync(file));

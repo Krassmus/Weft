@@ -12,7 +12,9 @@ import type { H5pNode, Params } from "./package";
 
 /**
  * An interactive video: the video fills the slide, every interaction is a time mark of it. What is only to be seen appears and goes by itself (or stays
- * while the video is stopped); a task stops the video, stands on a panel over it, and goes when the learner plays on.
+ * while the video is stopped); what is to be clicked or solved stops the video and goes when the learner plays on - a task stands on a panel over it.
+ * (H5P stops its video when such a button is clicked; a time mark can only stop when it is reached, and a button that went again a few seconds later,
+ * its window with it, could not be read.)
  */
 
 const STATIC = new Set(["Text", "AdvancedText", "Table", "Image", "Link", "Nil", "IVHotspot", "GoToQuestion"]);
@@ -61,6 +63,9 @@ function showAt(page: Draft, videoId: string, ids: string[], mark: VideoStopPoin
   }
 }
 
+/** Something the learner clicks to see more. */
+const isButton = (node: H5pNode, entry: Params) => str(entry.displayType) === "button" && !["Nil", "Link", "IVHotspot", "GoToQuestion"].includes(typeName(node.library));
+
 /** What an interaction that is only to be seen puts on the slide. */
 function shown(b: Builder, page: Draft, node: H5pNode, entry: Params): string[] {
   const type = typeName(node.library);
@@ -79,8 +84,8 @@ function shown(b: Builder, page: Draft, node: H5pNode, entry: Params): string[] 
     const address = str(widget.url);
     const url = /^[a-z]+:/i.test(address) ? address : `${str(widget.protocol) === "other" ? "" : str(widget.protocol)}${address}`;
     if (address && /^(https?:|mailto:|tel:)/i.test(url)) page.add({ kind: "link", position: box(x, y, 30, 8), url, text: plain(str(node.params.title)) || label || url });
-  } else if (str(entry.displayType) === "button" && type !== "Nil") {
-    const body = plain(text) || plain(str(node.params.alt));
+  } else if (isButton(node, entry)) {
+    const body = plain(text, "• ") || plain(str(node.params.alt));
     page.add({
       kind: "revealer",
       position: box(x, y, 4, b.vertical(4)),
@@ -93,6 +98,18 @@ function shown(b: Builder, page: Draft, node: H5pNode, entry: Params): string[] 
       button: null,
       windowStyle: "light",
     });
+    // (H5P writes what the button is for beside it.)
+    if (label) {
+      const width = Math.min(94 - x, label.length * 1.05 + 2.4);
+      if (width >= 8) {
+        page.add({
+          kind: "text",
+          position: box(x + 5, y, width, b.vertical(4)),
+          html: richHtml(escapeHtml(label), { size: 1.8 }),
+          box: { fill: "#ffffff", fillOpacity: 0.92, borderColor: null, borderOpacity: 1, borderWidth: 0, radius: 0.6, padding: 0.6 },
+        });
+      }
+    }
   } else if (asset) {
     // (Sizes are in em of a text of 16px on a video 640 wide.)
     const width = Math.min(100 - x, num(entry.width, 10) * 2.5);
@@ -152,7 +169,7 @@ export function interactiveVideo(b: Builder, node: H5pNode): void {
     if (STATIC.has(typeName(inner.library))) {
       const ids = shown(b, page, inner, entry);
       if (ids.length === 0) continue;
-      const pause = entry.pause === true;
+      const pause = entry.pause === true || isButton(inner, entry);
       // (What is there from the very beginning needs no mark to appear.)
       const mark = pause ? marks.at(from, true) : from >= 0.5 ? marks.at(from, false) : null;
       const until = !pause && to > from + 0.5 ? marks.at(to, false) : null;

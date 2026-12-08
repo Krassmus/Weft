@@ -182,7 +182,7 @@ Die Schriften von Office werden durch mitgelieferte ersetzt (Calibri → Lato, A
 
 ```bash
 npm run weft -- import uebung.h5p                      # schreibt uebung.weft daneben
-npm run weft -- import uebung.h5p -o modul.weft [--force] [--json]
+npm run weft -- import uebung.h5p -o modul.weft [--force] [--json] [--no-download]
 ```
 
 Aus einer H5P-Datei (`.h5p`) wird ein neues Modul. Dasselbe gibt es in der App unter „H5P importieren…". Gelesen werden nur die Inhalte und Medien der Datei; der Programmcode darin wird weder gelesen noch ausgeführt, und von den Texten bleibt nur die Formatierung.
@@ -190,7 +190,7 @@ Aus einer H5P-Datei (`.h5p`) wird ein neues Modul. Dasselbe gibt es in der App u
 | H5P | in Weft |
 |---|---|
 | Course Presentation | die Folien im Format 2:1, mit den Elementen an ihrem Platz und den Hintergründen; Sprünge zu anderen Folien als unsichtbare Buttons |
-| Interactive Video | das Video füllt die Folie, die Interaktionen hängen an Zeitmarken; Aufgaben halten das Video an |
+| Interactive Video | das Video füllt die Folie, die Interaktionen hängen an Zeitmarken; was man anklickt oder löst, hält das Video an |
 | Branching Scenario | Folien, die nur über ihre Buttons verlassen werden |
 | Interactive Book, Column, Question Set | Folien nacheinander, jede Aufgabe mit Platz für sich |
 | Multiple Choice, True/False, Single Choice Set, Summary, Questionnaire | Quiz |
@@ -203,6 +203,8 @@ Aus einer H5P-Datei (`.h5p`) wird ein neues Modul. Dasselbe gibt es in der App u
 | Image Juxtaposition, Agamotto / Image Slider, Collage | Bild-Slider / Galerie |
 | Text, Tabelle, Bild, Audio, Video, Link, Accordion, Timeline, iFrame | die entsprechenden Blöcke |
 
+**Videos, die nicht in der Datei liegen:** Oft nennt eine H5P-Datei ihr Video nur mit seiner Adresse. Zeitmarken gibt es nur für Videos, die im Modul liegen - deshalb wird eine Videodatei von dort heruntergeladen: Die App fragt vorher, `weft import` tut es von sich aus (mit `--no-download` nicht; MCP: `download: false`). Gefragt werden nur Webadressen außerhalb des eigenen Netzes, genommen wird nur, was wirklich ein Video ist (bis 500 MB). Gelingt das nicht (die App im Browser kommt nur an Server, die es erlauben), oder liegt das Video bei YouTube oder Vimeo, wird es eingebettet.
+
 Richtige Antworten geben Punkte in einer Variablen; bei einem Question Set setzt die Bestehensgrenze die Variable `success`. Lizenz und Urheberangaben werden übernommen (letztere auf einer Folie am Ende).
 
 Nicht unverändert übernommen wird (`--json` mit festen Codes):
@@ -213,7 +215,8 @@ Nicht unverändert übernommen wird (`--json` mit festen Codes):
 | `feedback`, `tips` | Rückmeldungen zu einzelnen Antworten und Tipps (die Erklärung zur richtigen Antwort bleibt) |
 | `drag-words`, `drag-targets` | Wörter zum Ziehen werden getippt; ein Element mit mehreren richtigen Ablagen bekommt eine davon |
 | `own-page` | Aufgaben, die auf der Folie zu klein wären, haben eine eigene Folie |
-| `video-external` | Videos von YouTube und anderswo sind eingebettet; ein Interactive Video damit hat keine Zeitmarken, seine Aufgaben folgen auf eigenen Folien |
+| `video-external` | Videos von YouTube, Vimeo und nicht heruntergeladene sind eingebettet; ein Interactive Video damit hat keine Zeitmarken, seine Aufgaben folgen auf eigenen Folien |
+| `video-download` | Videos, die sich nicht herunterladen ließen (mit Adresse und Grund) |
 | `video-jumps`, `subtitles` | Sprünge, Lesezeichen und adaptives Verhalten im Video; Untertitel |
 | `question-pool` | zufällige Auswahl aus einem Fragenpool: alle Fragen sind da, in fester Reihenfolge |
 | `external-media`, `missing-media` | Medien, die nicht in der Datei liegen, oder in einem Format, das Weft nicht zeigt |

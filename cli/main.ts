@@ -41,9 +41,11 @@ Benutzung:
   weft new <ziel.weft> [--title <text>] [--languages de_DE,fr_FR] [--demo | --empty] [--force]
       Ein neues Modul: ein Layout "Standard" mit Titel-Platzhalter und eine leere Folie; mit --empty gar nichts (kein Layout, keine
       Folie: add_layout und add_page legen sie an), mit --demo das kleine Beispiel.
-  weft import <datei.pptx|datei.h5p> [-o <ziel.weft>] [--force] [--json]
-      Macht aus einer PowerPoint-Datei ein neues Modul (Standard: <name>.weft neben der Datei) und sagt, was nicht
-      übernommen wurde (Diagramme, Animationen ...). Danach mit validate --layout und render prüfen.
+  weft import <datei.pptx|datei.h5p> [-o <ziel.weft>] [--force] [--json] [--no-download]
+      Macht aus einer PowerPoint- oder H5P-Datei ein neues Modul (Standard: <name>.weft neben der Datei) und sagt, was
+      nicht übernommen wurde (Diagramme, Animationen ...). Danach mit validate --layout und render prüfen.
+      Nennt eine H5P-Datei ihr Video nur mit seiner Adresse, wird es von dort heruntergeladen (nur so hat es Zeitmarken);
+      mit --no-download wird es nur eingebettet.
   weft edit <datei> <operationen.json> [-o <ziel.weft>] [--dry-run] [--allow-errors]
       Ändert das Modul mit einer Liste von Operationen (die Aktionen des Editors) in einer Arbeitskopie
       <name>.ai.weft - die Quelle bleibt unverändert. Schreibt nur, wenn die Änderungen keine Fehler erzeugen.
@@ -281,7 +283,7 @@ async function run(argv: string[]): Promise<number> {
     case "import": {
       if (!rest[0]) throw new CliError("Welche Datei? weft import <datei.pptx|datei.h5p> [-o <ziel.weft>]");
       const output = typeof flags.get("output") === "string" ? (flags.get("output") as string) : undefined;
-      const outcome = importPresentationFile(rest[0], { output, force: flags.has("force") });
+      const outcome = await importPresentationFile(rest[0], { output, force: flags.has("force"), download: !flags.has("no-download") });
       if (json) console.log(JSON.stringify({ file: outcome.target, ...outcome.report }, null, 2));
       else console.log(`${outcome.summary}\nGeschrieben: ${outcome.target}`);
       return 0;

@@ -1330,4 +1330,10 @@ export const pl: Record<TranslationKey, string> = {
   "ui.h5p_label_unsupported": "Nie udało się zaimportować treści H5P typu „{type}”.",
   "ui.h5p_label_at_time": "W {time}",
   "ui.h5p_label_answer": "Twoja odpowiedź",
+  "ui.h5p_download_title": "Pobrać film?",
+  "ui.h5p_download_question": "Film nie znajduje się w pliku, lecz pod adresem {host}. Czy Weft ma go pobrać i dołączyć do modułu? Tylko wtedy będzie miał znaczniki czasu; w przeciwnym razie zostanie osadzony stamtąd.",
+  "ui.h5p_download_yes": "Pobierz",
+  "ui.h5p_download_no": "Tylko osadź",
+  "ui.h5p_downloaded": "Pobrano: {url} ({mb} MB)",
+  "ui.h5p_issue_video_download": "Filmy, których nie udało się pobrać",
 };

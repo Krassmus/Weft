@@ -1330,4 +1330,10 @@ export const tr: Record<TranslationKey, string> = {
   "ui.h5p_label_unsupported": "“{type}” türündeki H5P içeriği içe aktarılamadı.",
   "ui.h5p_label_at_time": "{time} anında",
   "ui.h5p_label_answer": "Yanıtınız",
+  "ui.h5p_download_title": "Video indirilsin mi?",
+  "ui.h5p_download_question": "Video dosyanın içinde değil, {host} adresinde. Weft onu indirip modüle eklesin mi? Zaman işaretleri yalnızca bu durumda olur; aksi halde oradan gömülür.",
+  "ui.h5p_download_yes": "İndir",
+  "ui.h5p_download_no": "Yalnızca göm",
+  "ui.h5p_downloaded": "İndirildi: {url} ({mb} MB)",
+  "ui.h5p_issue_video_download": "İndirilemeyen videolar",
 };

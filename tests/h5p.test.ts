@@ -1,14 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { H5pError, importH5p } from "../src/core/import/h5p/convert";
 import type { H5pResult } from "../src/core/import/h5p/convert";
 import { blanks, shuffled } from "../src/core/import/h5p/atoms";
+import { fetchVideos, isPublicAddress, remoteVideos } from "../src/core/import/h5p/remote";
 import { richHtml } from "../src/core/import/h5p/html";
 import { orderedValues } from "../src/core/document/ordering";
 import { sequenceOf } from "../src/core/document/sequence";
 import { blockEffectNodeId, videoResumeNodeId, videoStopNodeId } from "../src/core/document/pageTimeline";
 import type { Block, ButtonBlock, ClozeBlock, MatchingBlock, Page, QuizBlock, SortBlock, VideoBlock } from "../src/core/types";
-import { branchingScenario, column, h5p, hostile, presentation, questionSet, video } from "./fixtures/h5p";
+import { branchingScenario, column, h5p, hostile, presentation, questionSet, remoteVideo, video } from "./fixtures/h5p";
+import { png } from "./fixtures/pptx";
 
 const pagesOf = ({ content }: H5pResult) => sequenceOf(content).map((entry) => content.pages[(entry as { pageId: string }).pageId]);
 const blocks = (page: Page) => orderedValues(page.blocks) as Block[];
@@ -239,5 +241,94 @@ describe("H5P import: safety and odd files", () => {
         expect(shuffled(items, seed)).toEqual(out);
       }
     }
+  });
+});
+
+/** The first bytes of an MP4 file. */
+const mp4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32]);
+const MP4 = "https://media.example.org/film.mp4";
+
+describe("H5P import: a video that lies elsewhere", () => {
+  it("is found, the MP4 first", () => {
+    expect(remoteVideos(remoteVideo())).toEqual([{ urls: [MP4, "https://media.example.org/film.webm"], host: "media.example.org" }]);
+    expect(remoteVideos(video(mp4))).toEqual([]);
+    expect(remoteVideos(column())).toEqual([]);
+  });
+
+  it("becomes a file of the module with time marks once it was fetched", () => {
+    const result = importH5p(remoteVideo(), { downloads: new Map([[MP4, mp4]]) });
+    expect(pagesOf(result)).toHaveLength(1);
+    const film = kind(result, "video")[0] as VideoBlock;
+    expect(result.assets.find((a) => a.id === film.assetId)).toMatchObject({ fileName: "film.mp4", mimeType: "video/mp4" });
+    expect(film.stopPoints.map((m) => [m.timeSeconds, m.stopsVideo])).toEqual([
+      [2, true],
+      [10, true],
+    ]);
+    expect(codes(result)).toEqual([]);
+  });
+
+  it("stops at something to click and says what it is", () => {
+    const result = importH5p(remoteVideo(), { downloads: new Map([[MP4, mp4]]) });
+    const point = kind(result, "revealer")[0];
+    expect(point.title).toBe("Zutaten");
+    expect(point.body).toBe("Du brauchst:\n• Milch\n• Beeren");
+    expect(kind(result, "text").some((b) => words(b.html) === "Zutaten")).toBe(true);
+  });
+
+  it("is embedded without time marks when it was not fetched", () => {
+    const result = importH5p(remoteVideo(), { failedDownloads: [MP4] });
+    expect(kind(result, "iframe")[0].url).toBe("https://media.example.org/film.webm");
+    expect(kind(result, "video")).toEqual([]);
+    expect(codes(result)).toEqual(expect.arrayContaining(["video-external", "video-download"]));
+  });
+
+  it("makes the picture under an unnamed drop zone the place to drop on", () => {
+    const element = (extra: object) => ({ x: 3, y: 16, width: 16, height: 12, ...extra });
+    const picture = (path: string) => ({ library: "H5P.Image 1.1", params: { file: { path }, alt: "Glas" } });
+    const bytes = h5p(
+      "DragQuestion",
+      {
+        question: {
+          settings: { size: { width: 620, height: 310 } },
+          task: {
+            elements: [element({ type: picture("images/glas.png"), dropZones: [] }), element({ x: 70, width: 5, height: 5, type: { library: "H5P.AdvancedText 1.1", params: { text: "Beere" } }, dropZones: ["0"] })],
+            dropZones: [element({ label: "Smoothie", showLabel: false, correctElements: ["1"] })],
+          },
+        },
+      },
+      { files: { "images/glas.png": png(40, 30, [200, 100, 120]) } },
+    );
+    const result = importH5p(bytes);
+    const matching = kind(result, "matching")[0] as MatchingBlock;
+    expect(matching.targets).toMatchObject([{ kind: "image", text: "Smoothie" }]);
+    expect(kind(result, "image")).toEqual([]);
+  });
+
+  describe("fetching", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const answer = (bytes: Uint8Array, url = MP4) => Object.defineProperty(new Response(bytes as BodyInit), "url", { value: url });
+
+    it("asks no machine of the own network", () => {
+      for (const address of ["http://localhost/a.mp4", "http://127.0.0.1/a.mp4", "http://192.168.1.1/a.mp4", "http://10.0.0.5/a.mp4", "http://172.20.0.1/a.mp4", "http://169.254.169.254/a", "http://[::1]/a.mp4", "http://[fd00::1]/a", "http://router/a.mp4", "http://nas.local/a.mp4", "file:///etc/passwd", "https://user:pw@example.org/a.mp4", "http://2130706433/a.mp4"])
+        expect(isPublicAddress(address), address).toBe(false);
+      for (const address of [MP4, "http://h5p.org/a.mp4", "http://8.8.8.8/a.mp4"]) expect(isPublicAddress(address), address).toBe(true);
+    });
+
+    it("takes what is a video", async () => {
+      vi.stubGlobal("fetch", async () => answer(mp4));
+      const got = await fetchVideos(remoteVideos(remoteVideo()));
+      expect([...got.downloads.keys()]).toEqual([MP4]);
+      expect(got.failed).toEqual([]);
+    });
+
+    it("takes no web page, nothing too large and nothing a redirect led home with", async () => {
+      const videos = remoteVideos(remoteVideo());
+      vi.stubGlobal("fetch", async () => answer(strToU8("<html>not found</html>")));
+      expect((await fetchVideos(videos)).failed).toEqual([{ url: MP4, reason: "not a video" }]);
+      vi.stubGlobal("fetch", async () => answer(mp4));
+      expect((await fetchVideos(videos, { maxBytes: 4 })).failed[0].reason).toBe("too large");
+      vi.stubGlobal("fetch", async () => answer(mp4, "http://127.0.0.1/a.mp4"));
+      expect((await fetchVideos(videos)).failed[0].reason).toBe("not a public address");
+    });
   });
 });

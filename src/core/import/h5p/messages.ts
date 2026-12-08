@@ -26,6 +26,7 @@ const ISSUES: Record<H5pIssueCode, TranslationKey> = {
   unsupported: "ui.h5p_issue_unsupported",
   "external-media": "ui.h5p_issue_external_media",
   "video-external": "ui.h5p_issue_video_external",
+  "video-download": "ui.h5p_issue_video_download",
   "missing-media": "ui.h5p_issue_missing_media",
   feedback: "ui.h5p_issue_feedback",
   tips: "ui.h5p_issue_tips",
@@ -39,5 +40,5 @@ const ISSUES: Record<H5pIssueCode, TranslationKey> = {
 
 /** One line per thing that did not come over as it was; the names of content types where they matter. */
 export function h5pIssueLines(report: H5pReport): { code: H5pIssueCode; text: string; details: string }[] {
-  return report.issues.map((issue) => ({ code: issue.code, text: tr(ISSUES[issue.code]), details: issue.code === "unsupported" ? issue.details.join(", ") : "" }));
+  return report.issues.map((issue) => ({ code: issue.code, text: tr(ISSUES[issue.code]), details: issue.code === "unsupported" || issue.code === "video-download" ? issue.details.join(", ") : "" }));
 }

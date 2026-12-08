@@ -108,6 +108,25 @@ export const video = (videoBytes: Uint8Array) =>
     { title: "Der Film", files: { "videos/film.mp4": videoBytes } },
   );
 
+/** An interactive video whose film is only named by its address, with a list to open and a question. */
+export const remoteVideo = () =>
+  h5p("InteractiveVideo", {
+    interactiveVideo: {
+      video: {
+        files: [
+          { path: "https://media.example.org/film.webm", mime: "video/webm" },
+          { path: "https://media.example.org/film.mp4", mime: "video/mp4" },
+        ],
+      },
+      assets: {
+        interactions: [
+          { duration: { from: 2, to: 5 }, x: 5, y: 8, pause: false, displayType: "button", label: "<p>Zutaten</p>", action: node("Text", { text: "<p>Du brauchst:</p><ul><li>Milch</li><li>Beeren</li></ul>" }) },
+          { duration: { from: 10, to: 13 }, x: 40, y: 40, displayType: "button", action: questions.trueFalse },
+        ],
+      },
+    },
+  });
+
 export const branchingScenario = () =>
   h5p(
     "BranchingScenario",

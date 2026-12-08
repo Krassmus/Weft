@@ -45,6 +45,10 @@ export interface H5pResult {
 export interface H5pOptions {
   fileName?: string;
   labels?: Partial<H5pLabels>;
+  /** Videos the file only names by their address, fetched beforehand (see remote.ts): they become files of the module, with time marks. */
+  downloads?: ReadonlyMap<string, Uint8Array>;
+  /** The addresses of videos that were asked for and could not be had: the report says so. */
+  failedDownloads?: string[];
 }
 
 function questionSet(b: Builder, source: H5pPackage): void {
@@ -117,7 +121,8 @@ export function importH5p(bytes: Uint8Array, options: H5pOptions = {}): H5pResul
   const source = openPackage(bytes);
   const labels = { ...ENGLISH_LABELS, ...options.labels };
   const type = typeName(source.main.library);
-  const b = new Builder(source, labels, type === "CoursePresentation" ? SLIDE_ASPECT : 16 / 9);
+  const b = new Builder(source, labels, type === "CoursePresentation" ? SLIDE_ASPECT : 16 / 9, options.downloads);
+  for (const url of options.failedDownloads ?? []) b.issue("video-download", url);
   const main = { ...source.main, metadata: { ...source.metadata, title: source.title } };
   b.nested = (node) => (typeName(node.library) === "InteractiveVideo" ? interactiveVideo(b, node) : coursePresentation(b, node.params));
 

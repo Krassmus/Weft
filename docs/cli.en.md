@@ -182,7 +182,7 @@ Office's typefaces are replaced by ones that come with Weft (Calibri → Lato, A
 
 ```bash
 npm run weft -- import exercise.h5p                    # writes exercise.weft next to it
-npm run weft -- import exercise.h5p -o module.weft [--force] [--json]
+npm run weft -- import exercise.h5p -o module.weft [--force] [--json] [--no-download]
 ```
 
 An H5P file (`.h5p`) becomes a new module. The app does the same under "Import H5P…". Only the content and media of the file are read; the program code in it is neither read nor run, and of the texts only the formatting is kept.
@@ -190,7 +190,7 @@ An H5P file (`.h5p`) becomes a new module. The app does the same under "Import H
 | H5P | in Weft |
 |---|---|
 | Course Presentation | the slides in 2:1, with the elements in their places and the backgrounds; jumps to other slides as invisible buttons |
-| Interactive Video | the video fills the slide, the interactions hang on time marks; tasks stop the video |
+| Interactive Video | the video fills the slide, the interactions hang on time marks; what is clicked or solved stops the video |
 | Branching Scenario | slides that are left by their buttons only |
 | Interactive Book, Column, Question Set | slides one after the other, every task with room of its own |
 | Multiple Choice, True/False, Single Choice Set, Summary, Questionnaire | quiz |
@@ -203,6 +203,8 @@ An H5P file (`.h5p`) becomes a new module. The app does the same under "Import H
 | Image Juxtaposition, Agamotto / Image Slider, Collage | image slider / gallery |
 | Text, table, image, audio, video, link, accordion, timeline, iframe | the corresponding blocks |
 
+**Videos that are not inside the file:** an H5P file often only names its video by its address. Only videos that lie in the module have time marks, so a video file is downloaded from there: the app asks first, `weft import` does it by itself (not with `--no-download`; MCP: `download: false`). Only web addresses outside your own network are asked, and only what really is a video is taken (up to 500 MB). Where that does not work (the app in a browser only reaches servers that allow it), or the video is on YouTube or Vimeo, it is embedded.
+
 Right answers give points in a variable; the pass percentage of a Question Set sets the variable `success`. Licence and credits are taken over (the latter on a slide at the end).
 
 Not taken over unchanged (`--json` with fixed codes):
@@ -213,7 +215,8 @@ Not taken over unchanged (`--json` with fixed codes):
 | `feedback`, `tips` | feedback on single answers and tips (the explanation of the right answer is kept) |
 | `drag-words`, `drag-targets` | words to drag are typed; an element with several right drop zones gets one of them |
 | `own-page` | tasks that would be too small on their slide have a slide of their own |
-| `video-external` | videos from YouTube and elsewhere are embedded; an Interactive Video with one has no time marks, its tasks follow on slides of their own |
+| `video-external` | videos from YouTube, Vimeo and ones not downloaded are embedded; an Interactive Video with one has no time marks, its tasks follow on slides of their own |
+| `video-download` | videos that could not be downloaded (with address and reason) |
 | `video-jumps`, `subtitles` | jumps, bookmarks and adaptive behaviour in the video; subtitles |
 | `question-pool` | random choice from a pool of questions: all questions are there, in a fixed order |
 | `external-media`, `missing-media` | media that is not inside the file, or of a kind Weft cannot show |

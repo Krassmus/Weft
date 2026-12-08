@@ -1330,4 +1330,10 @@ export const fr: Record<TranslationKey, string> = {
   "ui.h5p_label_unsupported": "Un contenu H5P de type « {type} » n’a pas pu être importé.",
   "ui.h5p_label_at_time": "À {time}",
   "ui.h5p_label_answer": "Votre réponse",
+  "ui.h5p_download_title": "Télécharger la vidéo ?",
+  "ui.h5p_download_question": "La vidéo n'est pas dans le fichier, mais sur {host}. Weft doit-il la télécharger et l'ajouter au module ? Elle n'aura des repères temporels que dans ce cas ; sinon elle est intégrée depuis cette adresse.",
+  "ui.h5p_download_yes": "Télécharger",
+  "ui.h5p_download_no": "Intégrer seulement",
+  "ui.h5p_downloaded": "Téléchargé : {url} ({mb} Mo)",
+  "ui.h5p_issue_video_download": "Vidéos qui n'ont pas pu être téléchargées",
 };

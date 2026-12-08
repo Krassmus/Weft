@@ -272,11 +272,12 @@ const TOOLS: Tool[] = [
         file: { type: "string", description: "Pfad der .pptx- oder .h5p-Datei." },
         output: { type: "string", description: "Pfad der neuen .weft-Datei. Standard: <name>.weft neben der Datei." },
         force: { type: "boolean", description: "Eine vorhandene Datei überschreiben." },
+        download: { type: "boolean", description: "H5P: Videos, die nicht in der Datei liegen, von ihrer Adresse herunterladen (Standard: ja; nur so haben sie Zeitmarken)." },
       },
       required: ["file"],
     },
-    run: (args) => {
-      const outcome = importPresentationFile(arg(args, "file"), { output: optionalString(args, "output"), force: args.force === true });
+    run: async (args) => {
+      const outcome = await importPresentationFile(arg(args, "file"), { output: optionalString(args, "output"), force: args.force === true, download: args.download !== false });
       return `${outcome.summary}\nGeschrieben: ${outcome.target}`;
     },
   },

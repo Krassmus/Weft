@@ -161,7 +161,7 @@ npm run weft -- import vortrag.pptx                    # schreibt vortrag.weft d
 npm run weft -- import vortrag.pptx -o modul.weft [--force] [--json]
 ```
 
-Aus jeder Folie einer `.pptx`-Datei (auch `.ppsx`, `.potx`, `.pptm`) wird eine Folie eines neuen Moduls: Texte und Aufzählungen, Bilder (auch beschnitten), Formen, Linien und Pfeile, Gruppen, Tabellen, Videos, Töne und die Notizen. Was alle Folien aus Master und Folienlayout haben (Hintergrund, Logo), landet in den Layouts des Moduls. Dasselbe gibt es in der App unter „PowerPoint importieren…".
+Aus jeder Folie einer `.pptx`-Datei (auch `.ppsx`, `.potx`, `.pptm`) wird eine Folie eines neuen Moduls: Texte und Aufzählungen, Bilder (auch beschnitten), Formen, Linien und Pfeile, Gruppen, Tabellen, Videos, Töne und die Notizen. Was alle Folien aus Master und Folienlayout haben (Hintergrund, Logo), landet in den Layouts des Moduls. Auch was auf vielen Folien gleich ist, ohne in einem Folienlayout zu stehen (ein auf jede Folie kopiertes Logo, eine Fußzeile), wandert in ein Layout - wo sich dadurch am Aussehen der Folie nichts ändert. Dasselbe gibt es in der App unter „PowerPoint importieren…".
 
 Danach lohnt sich ein Blick: `weft validate modul.weft --layout` und `weft render modul.weft --all -o bilder/`.
 

@@ -29,8 +29,9 @@ import { DEFAULT_LICENSE_ID } from "../../license/licenses";
 import { CURATED_FONT_FAMILIES } from "../../fonts/curatedFonts";
 import { colorElement, readColor, readFill, readThemeColors } from "./colors";
 import type { Color, ColorScheme, Fill } from "./colors";
-import { adjustments, customOutline, groupTransform, identity, presetOutline, readXfrm, rotatePoint } from "./geometry";
+import { adjustments, customOutline, groupTransform, identity, presetOutline, readXfrm, rotatePoint, roundedCorners } from "./geometry";
 import type { Box, OutlinePath, Transform } from "./geometry";
+import { moveRepeatedIntoLayouts } from "./repeated";
 import { AUDIO_TYPES, IMAGE_TYPES, VIDEO_TYPES, dataUrl, extensionOf, imageSize } from "./media";
 import { estimateText, fontFor, hasWords, listStyleLevel, mergeParagraphStyles, paragraphSize, paragraphsHtml, plainText, readParagraphs, round, runHtml, spacingBefore } from "./text";
 import type { HtmlOptions, Paragraph, ParagraphStyle, TextContext } from "./text";
@@ -60,6 +61,8 @@ export interface ImportReport {
   slides: number;
   /** What did not come over as it was; `slides` are the numbers in the presentation. */
   issues: { code: ImportIssueCode; count: number; slides: number[] }[];
+  /** How many elements that were the same on many slides are in a layout of the module now (see repeated.ts). */
+  repeated: number;
   /** Typefaces that were replaced. */
   fonts: { from: string; to: string }[];
 }
@@ -688,10 +691,8 @@ class Importer {
       scope.canvas.add(this.rectangle(box, fill, line, shadowed));
       return;
     }
-    if (preset === "roundRect" || preset === "flowChartAlternateProcess" || preset === "flowChartTerminator" || preset === "round2SameRect") {
-      const radius = preset === "flowChartTerminator" ? 50 : Math.min(50, (adj.adj ?? adj.adj1 ?? 16667) / 1000);
-      let corners = { topLeft: radius, topRight: radius, bottomRight: radius, bottomLeft: radius };
-      if (preset === "round2SameRect") corners = box.flipV ? { topLeft: 0, topRight: 0, bottomRight: radius, bottomLeft: radius } : { topLeft: radius, topRight: radius, bottomRight: 0, bottomLeft: 0 };
+    const corners = roundedCorners(preset, adj, box.flipH, box.flipV);
+    if (corners) {
       scope.canvas.add(this.rectangle(box, fill, line, { ...shadowed, cornerRadii: corners }));
       return;
     }
@@ -958,24 +959,26 @@ class Importer {
 
     const [x0, y0, x1, y1] = [l * 100, t * 100, (1 - r) * 100, (1 - b) * 100].map((v) => round(v, 2));
     const preset = look.geometry?.attrs.prst;
+    // (A mirrored picture is mirrored in its SVG already; the corners go along.)
+    const corners = preset ? roundedCorners(preset, adjustments(look.geometry), box.flipH, box.flipV) : null;
     if (preset === "ellipse") {
       points = Array.from({ length: 8 }, (_, i) => {
         const angle = (2 * Math.PI * i) / 8;
         return { x: round((x0 + x1) / 2 + ((x1 - x0) / 2) * Math.sin(angle), 2), y: round((y0 + y1) / 2 - ((y1 - y0) / 2) * Math.cos(angle), 2), smooth: true };
       });
-    } else if (preset === "roundRect" || l || t || r || b) {
-      const share = preset === "roundRect" ? (adjustments(look.geometry).adj ?? 16667) / 100000 : 0;
-      const radius = round(((share * Math.min(box.w, box.h)) / (wrapped ? box.w : fullW)) * 100, 2);
+    } else if (corners || l || t || r || b) {
+      // (A mask's radius is percent of the block's width, a shape's percent of its shorter side.)
+      const radius = (percent: number | undefined) => round((((percent ?? 0) / 100) * Math.min(box.w, box.h) * 100) / (wrapped ? box.w : fullW), 2);
       points = [
-        { x: x0, y: y0 },
-        { x: x1, y: y0 },
-        { x: x1, y: y1 },
-        { x: x0, y: y1 },
-      ].map((p) => (radius ? { ...p, radius } : p));
+        { x: x0, y: y0, radius: radius(corners?.topLeft) },
+        { x: x1, y: y0, radius: radius(corners?.topRight) },
+        { x: x1, y: y1, radius: radius(corners?.bottomRight) },
+        { x: x0, y: y1, radius: radius(corners?.bottomLeft) },
+      ].map(({ radius: r, ...p }) => (r ? { ...p, radius: r } : p));
     }
 
     const block: Draft<ImageBlock> = { kind: "image", position, assetId, alt: look.alt };
-    if (points) block.mask = { shape: preset === "ellipse" ? "ellipse" : preset === "roundRect" ? "rounded" : "rectangle", points };
+    if (points) block.mask = { shape: preset === "ellipse" ? "ellipse" : corners ? "rounded" : "rectangle", points };
     if (look.line) block.effect = { kind: "border", color: look.line.color.hex, width: this.cqw(look.line.width), opacity: round(look.line.color.alpha) };
     else if (look.shadow) {
       const s = look.shadow;
@@ -1229,7 +1232,6 @@ class Importer {
       };
       const notes = this.notes(slide);
       if (notes) page.notes = notes;
-      syncPageTimelineEvents(page);
       pages.push(page);
 
       if (descendants(child(slide.root, "timing"), "cTn").some((n) => n.attrs.presetClass)) this.issue("animation", number);
@@ -1241,6 +1243,9 @@ class Importer {
       layouts.push(layout);
       pages.push({ id: createId(), layoutId: layout.id, blocks: {}, groups: [], timeline: createDefaultPageTimeline() });
     }
+
+    const repeated = moveRepeatedIntoLayouts(layouts, pages, this.aspect);
+    pages.forEach(syncPageTimelineEvents);
 
     const now = new Date().toISOString();
     const assets: AssetMeta[] = this.assets.map(({ id, fileName, mimeType }) => ({ id, fileName, mimeType }));
@@ -1273,6 +1278,7 @@ class Importer {
       assets: this.assets,
       report: {
         slides: pages.length,
+        repeated,
         issues: [...this.issues].map(([code, { count, slides }]) => ({ code, count, slides: [...slides].sort((a, b) => a - b) })),
         fonts: [...this.fonts].map(([from, to]) => ({ from, to })),
       },

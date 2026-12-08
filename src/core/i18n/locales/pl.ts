@@ -1302,4 +1302,5 @@ export const pl: Record<TranslationKey, string> = {
   "ui.pptx_label_object": "Obiekt osadzony",
   "ui.pptx_label_picture": "Obraz",
   "ui.pptx_label_media": "Film lub dźwięk",
+  "ui.pptx_report_repeated": "Elementy takie same na wielu slajdach są teraz w układzie: {n}. Zmień je tam raz dla wszystkich tych slajdów.",
 };

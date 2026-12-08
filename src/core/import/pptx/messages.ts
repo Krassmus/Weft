@@ -31,3 +31,8 @@ const ISSUES: Record<ImportIssueCode, TranslationKey> = {
 export function issueLines(report: ImportReport): { code: ImportIssueCode; text: string; slides: string }[] {
   return report.issues.map((issue) => ({ code: issue.code, text: tr(ISSUES[issue.code]), slides: tr("ui.pptx_report_slide_numbers", { list: issue.slides.join(", ") }) }));
 }
+
+/** What was gathered into layouts, in words; "" if nothing was. */
+export function repeatedLine(report: ImportReport): string {
+  return report.repeated > 0 ? tr("ui.pptx_report_repeated", { n: report.repeated }) : "";
+}

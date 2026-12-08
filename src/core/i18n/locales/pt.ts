@@ -1302,4 +1302,5 @@ export const pt: Record<TranslationKey, string> = {
   "ui.pptx_label_object": "Objeto incorporado",
   "ui.pptx_label_picture": "Imagem",
   "ui.pptx_label_media": "Vídeo ou som",
+  "ui.pptx_report_repeated": "Os elementos iguais em muitos diapositivos estão agora num esquema: {n}. Altera-os aí uma vez para todos esses diapositivos.",
 };

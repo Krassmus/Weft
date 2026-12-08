@@ -1186,6 +1186,7 @@ export const uiEn = {
   "ui.pptx_label_object": "Embedded object",
   "ui.pptx_label_picture": "Picture",
   "ui.pptx_label_media": "Video or sound",
+  "ui.pptx_report_repeated": "Elements that are the same on many slides are in a layout now: {n}. Change them there once for all those slides.",
 } as const;
 
 export const uiDe: Record<keyof typeof uiEn, string> = {
@@ -2371,4 +2372,5 @@ export const uiDe: Record<keyof typeof uiEn, string> = {
   "ui.pptx_label_object": "Eingebettetes Objekt",
   "ui.pptx_label_picture": "Bild",
   "ui.pptx_label_media": "Video oder Ton",
+  "ui.pptx_report_repeated": "Elemente, die auf vielen Folien gleich sind, liegen jetzt in einem Layout: {n}. Dort änderst du sie einmal für alle diese Folien.",
 };

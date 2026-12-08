@@ -77,6 +77,32 @@ export function groupTransform(xfrm: XmlNode | undefined, outer: Transform): Tra
   };
 }
 
+/**
+ * The corner radii of the rectangles of PowerPoint that have rounded corners (percent of the shorter side, as Weft's shapes count them), mirrored as the
+ * shape is; null: not one of those.
+ */
+export function roundedCorners(preset: string, adj: Record<string, number>, flipH: boolean, flipV: boolean) {
+  const radius = (name: string, fallback: number) => Math.min(50, Math.max(0, (adj[name] ?? fallback) / 1000));
+  let topLeft: number, topRight: number, bottomRight: number, bottomLeft: number;
+  if (preset === "roundRect" || preset === "flowChartAlternateProcess") {
+    topLeft = topRight = bottomRight = bottomLeft = radius("adj", 16667);
+  } else if (preset === "flowChartTerminator") {
+    topLeft = topRight = bottomRight = bottomLeft = 50;
+  } else if (preset === "round1Rect") {
+    topRight = radius("adj", 16667);
+    topLeft = bottomRight = bottomLeft = 0;
+  } else if (preset === "round2SameRect") {
+    topLeft = topRight = radius("adj1", 16667);
+    bottomLeft = bottomRight = radius("adj2", 0);
+  } else if (preset === "round2DiagRect") {
+    topLeft = bottomRight = radius("adj1", 16667);
+    topRight = bottomLeft = radius("adj2", 0);
+  } else return null;
+  if (flipH) [topLeft, topRight, bottomRight, bottomLeft] = [topRight, topLeft, bottomLeft, bottomRight];
+  if (flipV) [topLeft, topRight, bottomRight, bottomLeft] = [bottomLeft, bottomRight, topRight, topLeft];
+  return { topLeft, topRight, bottomRight, bottomLeft };
+}
+
 type Point = [number, number];
 
 const polygon = (points: Point[]) => "M" + points.map(([x, y]) => `${n(x)} ${n(y)}`).join("L") + "Z";

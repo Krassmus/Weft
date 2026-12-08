@@ -1302,4 +1302,5 @@ export const tr: Record<TranslationKey, string> = {
   "ui.pptx_label_object": "Katıştırılmış nesne",
   "ui.pptx_label_picture": "Resim",
   "ui.pptx_label_media": "Video veya ses",
+  "ui.pptx_report_repeated": "Birçok slaytta aynı olan öğeler artık bir düzende: {n}. Bunları orada bir kez değiştirerek tüm bu slaytları güncelleyebilirsin.",
 };

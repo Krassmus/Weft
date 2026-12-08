@@ -1302,4 +1302,5 @@ export const fr: Record<TranslationKey, string> = {
   "ui.pptx_label_object": "Objet incorporé",
   "ui.pptx_label_picture": "Image",
   "ui.pptx_label_media": "Vidéo ou son",
+  "ui.pptx_report_repeated": "Les éléments identiques sur de nombreuses diapositives sont désormais dans un modèle : {n}. Modifie-les là une fois pour toutes ces diapositives.",
 };

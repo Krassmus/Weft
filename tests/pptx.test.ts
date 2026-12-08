@@ -3,9 +3,10 @@ import { zipSync, strToU8 } from "fflate";
 import { importPptx, PptxError } from "../src/core/import/pptx/convert";
 import { orderedValues } from "../src/core/document/ordering";
 import { sequenceOf } from "../src/core/document/sequence";
-import type { Block, ListBlock, Page, TextBlock } from "../src/core/types";
+import type { Block, Layout, ListBlock, Page, TextBlock } from "../src/core/types";
 import { readFill } from "../src/core/import/pptx/colors";
-import { presetOutline } from "../src/core/import/pptx/geometry";
+import { presetOutline, roundedCorners } from "../src/core/import/pptx/geometry";
+import { moveRepeatedIntoLayouts } from "../src/core/import/pptx/repeated";
 import { parseXml } from "../src/core/import/pptx/xml";
 import { samplePptx } from "./fixtures/pptx";
 
@@ -126,5 +127,55 @@ describe("PowerPoint import", () => {
     expect(() => importPptx(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0]))).toThrow(PptxError);
     expect(() => importPptx(zipSync({ "weft.json": strToU8("{}") }))).toThrow(PptxError);
     expect(() => importPptx(strToU8("hallo"))).toThrow(PptxError);
+  });
+});
+
+describe("what many slides have in common", () => {
+  const shape = (x: number, y: number, extra: object = {}) => ({ kind: "shape", position: { x, y, width: 10, height: 10 }, ...extra });
+  const layout = { id: "l", name: "Titelfolie", blocks: {} } as Layout;
+  const page = (id: string, blocks: object[], groups: Page["groups"] = []) =>
+    ({ id, layoutId: "l", groups, blocks: Object.fromEntries(blocks.map((b, i) => [`${id}-${i}`, { ...b, id: `${id}-${i}`, order: `a${i}` }])) }) as unknown as Page;
+
+  it("moves it into a layout, where the slide then looks the same", () => {
+    const logo = shape(0, 0);
+    const footer = shape(0, 90);
+    const pages = [page("a", [logo, footer, shape(30, 30)]), page("b", [logo, footer, shape(50, 50)]), page("c", [logo, footer]), page("d", [shape(70, 70)])];
+    const layouts = [layout];
+    expect(moveRepeatedIntoLayouts(layouts, pages, 16 / 9)).toBe(2);
+    expect(pages.slice(0, 3).map((p) => Object.keys(p.blocks).length)).toEqual([1, 1, 0]);
+    const made = layouts.find((l) => l.id === pages[0].layoutId)!;
+    expect(made.name).toBe("Titelfolie 2");
+    expect(Object.values(made.blocks)).toHaveLength(2);
+    expect(pages[3].layoutId).toBe("l");
+  });
+
+  it("leaves what lies on top of something of the slide's own", () => {
+    const bar = shape(0, 0);
+    const picture = shape(5, 5, { sides: 9 });
+    const pages = [page("a", [bar]), page("b", [bar]), page("c", [bar]), page("d", [picture, bar])];
+    const layouts = [layout];
+    moveRepeatedIntoLayouts(layouts, pages, 16 / 9);
+    expect(Object.keys(pages[3].blocks)).toHaveLength(2);
+    expect(pages[3].layoutId).toBe("l");
+  });
+
+  it("moves a group only as a whole, and nothing that only two slides have", () => {
+    const frame = shape(0, 0);
+    const group = [{ id: "g", blockIds: ["a-0", "a-1"] }];
+    const pages = [page("a", [frame, shape(40, 40)], group), page("b", [frame]), page("c", [frame])];
+    const layouts = [layout];
+    moveRepeatedIntoLayouts(layouts, pages, 16 / 9);
+    expect(Object.keys(pages[0].blocks)).toHaveLength(2);
+    const two = [page("a", [frame]), page("b", [frame]), page("c", [shape(60, 60)])];
+    expect(moveRepeatedIntoLayouts([{ ...layout }], two, 16 / 9)).toBe(0);
+  });
+});
+
+describe("rounded rectangles", () => {
+  it("rounds the corners the shape of PowerPoint rounds, mirrored with it", () => {
+    expect(roundedCorners("round2DiagRect", {}, false, false)).toEqual({ topLeft: 16.667, topRight: 0, bottomRight: 16.667, bottomLeft: 0 });
+    expect(roundedCorners("round2DiagRect", {}, true, false)).toEqual({ topLeft: 0, topRight: 16.667, bottomRight: 0, bottomLeft: 16.667 });
+    expect(roundedCorners("round1Rect", { adj: 20000 }, false, true)).toEqual({ topLeft: 0, topRight: 0, bottomRight: 20, bottomLeft: 0 });
+    expect(roundedCorners("rect", {}, false, false)).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { importPptx, PptxError } from "../src/core/import/pptx/convert";
 import type { ImportReport as PresentationReport } from "../src/core/import/pptx/convert";
-import { issueLines, pptxLabels } from "../src/core/import/pptx/messages";
+import { issueLines, pptxLabels, repeatedLine } from "../src/core/import/pptx/messages";
 import { tr } from "../src/core/i18n/tr";
 import { CURRENT_FORMAT_VERSION } from "../src/core/types";
 import * as actions from "../src/core/document/actions";
@@ -225,6 +225,7 @@ export function importPresentationFile(file: string, options: { output?: string;
   const { report } = result;
   const summary = [
     tr("ui.pptx_report_slides", { n: report.slides }),
+    ...(report.repeated > 0 ? [repeatedLine(report)] : []),
     ...(report.issues.length > 0 ? [`${tr("ui.pptx_report_not_taken")}:`, ...issueLines(report).map((line) => `  [${line.code}] ${line.text} - ${line.slides}`)] : []),
     ...(report.fonts.length > 0 ? [`${tr("ui.pptx_report_fonts")}: ${report.fonts.map((f) => `${f.from} → ${f.to}`).join(", ")}`] : []),
   ].join("\n");

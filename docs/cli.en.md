@@ -161,7 +161,7 @@ npm run weft -- import talk.pptx                       # writes talk.weft next t
 npm run weft -- import talk.pptx -o module.weft [--force] [--json]
 ```
 
-Every slide of a `.pptx` file (also `.ppsx`, `.potx`, `.pptm`) becomes a slide of a new module: texts and bulleted lists, pictures (cropped ones too), shapes, lines and arrows, groups, tables, videos, sounds and the speaker notes. What slides have from the slide master and layout (background, logo) goes into the layouts of the module. The app does the same under "Import PowerPoint…".
+Every slide of a `.pptx` file (also `.ppsx`, `.potx`, `.pptm`) becomes a slide of a new module: texts and bulleted lists, pictures (cropped ones too), shapes, lines and arrows, groups, tables, videos, sounds and the speaker notes. What slides have from the slide master and layout (background, logo) goes into the layouts of the module. So does what is the same on many slides without being in a slide layout (a logo copied onto every slide, a footer) - where the slide then looks no different. The app does the same under "Import PowerPoint…".
 
 Look at the result afterwards: `weft validate module.weft --layout` and `weft render module.weft --all -o pictures/`.
 

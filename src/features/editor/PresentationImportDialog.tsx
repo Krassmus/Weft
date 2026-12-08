@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ImportReport } from "../../core/import/pptx/convert";
-import { issueLines } from "../../core/import/pptx/messages";
+import { issueLines, repeatedLine } from "../../core/import/pptx/messages";
 import { tr } from "../../core/i18n/tr";
 import { DialogFrame } from "./CollabDialogs";
 
@@ -16,6 +16,7 @@ export function PresentationImportDialog() {
   return (
     <DialogFrame title={tr("ui.pptx_report_title")} onClose={close}>
       <p>{tr("ui.pptx_report_slides", { n: report.slides })}</p>
+      {report.repeated > 0 && <p>{repeatedLine(report)}</p>}
       {issues.length > 0 && (
         <>
           <h4>{tr("ui.pptx_report_not_taken")}</h4>

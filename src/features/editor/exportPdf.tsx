@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { drawSlide } from "./exportCanvas";
-import QRCode from "qrcode";
+import { qrCodeSvg } from "../../core/blocks/iframe/qrCode";
 import { useAssetStore } from "../../core/assets/assetStore";
 import { orderedValues } from "../../core/document/ordering";
 import { defaultLanguageOf, effectiveLanguage, imageAssetId } from "../../core/document/translations";
@@ -107,7 +107,7 @@ export async function exportModuleAsPdf(
       for (const block of blocks) {
         if (block.kind !== "iframe" || !block.url) continue;
         try {
-          qrSvgs[block.id] = await QRCode.toString(block.url, { type: "svg", margin: 0 });
+          qrSvgs[block.id] = await qrCodeSvg(block.url);
         } catch {
           // too long for a QR code: the address as text is there anyway
         }

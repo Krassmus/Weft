@@ -193,28 +193,33 @@ describe.each(MODES)("an embedded page drawn for %s", (mode) => {
     }
   });
 
+  it("with a QR code shows the same everywhere: the code and the address", () => {
+    const { root } = draw({ ...page, qrCode: true });
+    expect(find(root, "iframe")).toBeNull();
+    expect(find(root, ".weft-qr-gate .weft-qr-code")?.innerHTML).toContain("code");
+    expect(find(root, ".weft-qr-link")?.textContent).toBe("https://example.org/x");
+    // (In the PDF it is a link.)
+    expect(find(root, ".weft-qr-gate")?.getAttribute("data-pdf-link") ?? null).toBe(mode === "print" ? "https://example.org/x" : null);
+  });
+
   if (mode === "thumbnail") {
-    it("is a grey box with an icon - a thumbnail loads no page", () => {
-      for (const props of [page, { ...page, qrCode: true }]) {
-        const { root } = draw(props);
-        expect(find(root, "iframe")).toBeNull();
-        expect(find(root, ".weft-iframe-placeholder-icon")?.innerHTML).toContain(props.qrCode ? "qr" : "globe");
-      }
+    it("is a grey box with a globe without a code - a thumbnail loads no page", () => {
+      const { root } = draw();
+      expect(find(root, "iframe")).toBeNull();
+      expect(find(root, ".weft-iframe-placeholder-icon")?.innerHTML).toContain("globe");
     });
   }
 
   if (mode === "print") {
-    it("is a card with the address and the code - and the address is a link; with no address a grey box", () => {
+    it("is a card with the address without a code - and the address is a link; with no address a grey box", () => {
       const { root } = draw();
       expect(find(root, "iframe")).toBeNull();
       expect(find(root, ".weft-iframe-card")?.getAttribute("data-pdf-link")).toBe("https://example.org/x");
-      expect(find(root, ".weft-iframe-card-qr")?.innerHTML).toContain("code");
       expect(find(root, ".weft-iframe-card-url")?.textContent).toBe("https://example.org/x");
       expect(find(root, ".weft-iframe-card-label")?.textContent).toBe("Eingebettete Seite");
       const none = draw({ ...page, url: "" });
       expect(find(none.root, ".weft-iframe-card")).toBeNull();
       expect(find(none.root, ".weft-iframe-placeholder")).not.toBeNull();
-      expect(find(draw({ ...page, qrSvg: null }).root, ".weft-iframe-card-qr")).toBeNull();
     });
   }
 

@@ -21,32 +21,28 @@
   flex: none;
 }
 
+/* The gate is the same picture everywhere - the player, the editor's canvas at any zoom, the thumbnails and the PDF: every size is a share of the
+   slide's width (cqw), and the typeface is the slide's. (Fixed pixels would not grow with the slide.) */
 .weft-qr-gate {
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px;
+  gap: 0.65cqw;
+  padding: 0.65cqw;
   background: #fff;
-  border: 1px solid #e4e4e7;
+  border: 0.08cqw solid #e4e4e7;
   overflow: hidden;
 }
 
-/* flex: 1 1 auto + min-height: 0 lets this shrink to whatever height the (fixed-height) link
-   below leaves - without min-height: 0 a flex child won't shrink past its content size, which
-   is exactly what let a tall QR code push the link's height to 0 instead of itself. aspect-ratio
-   then derives the width from that resolved height (not the other way round, so it can never
-   run wider than it is tall); max-width guards the case where even that would overflow sideways
-   (a very short, wide block) and min-width: 0 stops the flex auto-min-size from blocking it. */
+/* The code takes the room the address below it leaves; the picture of it fits itself into that, square and in the middle. */
 .weft-qr-code {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
-  min-width: 0;
-  max-width: 100%;
-  aspect-ratio: 1 / 1;
+  width: 100%;
 }
 
 .weft-qr-code svg {
@@ -56,13 +52,19 @@
 }
 
 .weft-qr-link {
+  box-sizing: border-box;
   flex: 0 0 auto;
-  border: 1px solid #d4d4d8;
+  margin: 0;
+  border: 0.08cqw solid #d4d4d8;
   background: #fff;
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 13px;
+  border-radius: 0.45cqw;
+  padding: 0.45cqw 0.9cqw;
+  font-family: inherit;
   font-size: 1.4cqw;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-rendering: geometricPrecision;
   color: #18181b;
   cursor: pointer;
   max-width: 100%;
@@ -77,9 +79,10 @@
 
 /* The place of a QR code that cannot be drawn yet (no address, or one too long for a code): marked in the editor. */
 .weft-qr-code.is-empty {
-  width: 60%;
+  width: auto;
+  aspect-ratio: 1 / 1;
   background: #f4f4f5;
-  border: 1px dashed #d4d4d8;
+  border: 0.08cqw dashed #d4d4d8;
 }
 
 /* A thumbnail loads no page: a grey box with the icon of what it is. */
@@ -111,7 +114,7 @@
   fill: currentColor;
 }
 
-/* In the PDF an embedded page is a card with its address as text and, if there is one, the QR code. */
+/* In the PDF an embedded page without a QR code is a card with its address as text. */
 .weft-iframe-card {
   display: flex;
   align-items: center;
@@ -125,19 +128,6 @@
   background: #fafafa;
   color: #3f3f46;
   overflow: hidden;
-}
-
-.weft-iframe-card-qr {
-  flex: none;
-  height: 100%;
-  aspect-ratio: 1;
-  max-width: 40%;
-}
-
-.weft-iframe-card-qr svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .weft-iframe-card-text {

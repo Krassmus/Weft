@@ -1,18 +1,21 @@
-// How an embedded page (IframeBlock) is drawn - for the player, the editor's canvas, the thumbnails and the PDF alike: one function, but the picture
-// is not the same everywhere, and this is where that is decided. Plain JavaScript without imports: this file is inlined verbatim (its "export" taken
+// How an embedded page (IframeBlock) is drawn - for the player, the editor's canvas, the thumbnails and the PDF alike: one function. With a QR code
+// what is on the slide is fixed (the gate: code and address), so it looks the same everywhere; the page itself is live, so there the picture depends
+// on the place, and this is where that is decided. Plain JavaScript without imports: this file is inlined verbatim (its "export" taken
 // away) into the exported page ahead of the player (core/runtime/buildRuntimeHtml.ts) and imported as a module by the editor (render.d.ts).
 //
 //   renderIframe(root, props, ctx) draws into `root` (an empty element that has the block's size) and returns { update(props), destroy() }.
 //
-//   mode "play"       the page itself - or, with a QR code, the gate: the code and the address, which a click on the address turns into the page.
-//        "edit"       the editor's canvas: what "play" shows (the page is live there, so that the author sees it), but a picture - it cannot be used.
-//        "thumbnail"  a grey box with an icon: a thumbnail loads no page.
-//        "print"      the PDF: a page cannot be printed (it is live, and from another origin) - a card with the address as text and the QR code.
+//   With a QR code, in every mode: the gate - the code and the address, which in the player a click turns into the page. (In the PDF the address
+//   is a link.)
+//   Without one: mode "play"  the page itself.
+//        "edit"       the editor's canvas: the page, live (so that the author sees it), but a picture - it cannot be used.
+//        "thumbnail"  a grey box with a globe: a thumbnail loads no page.
+//        "print"      the PDF: a page cannot be printed (it is live, and from another origin) - a card with the address as text.
 //
 //   props   { id, url, sandbox, allow, qrCode, presentationUrl, forcedViewportWidth, heightOverWidth, qrSvg }: what the block says; `heightOverWidth` is
 //           the block's shape on the slide (height : width), `qrSvg` the QR code for `url` (null: there is none).
-//   ctx     { mode, text(key), icons }: "embedded" and "noAddress" are the words (playerStrings.ts; the editor has the second), `icons` the SVG of
-//           the grey box in a thumbnail: { globe, qr }.
+//   ctx     { mode, text(key), icons }: "embedded" and "noAddress" are the words (playerStrings.ts; the editor has the second), `icons.globe` the SVG
+//           of the grey box in a thumbnail.
 //
 // The look is in blocks/iframe/render.css.
 
@@ -75,6 +78,8 @@ export function renderIframe(root, props, ctx) {
   function gateElement() {
     var gate = document.createElement("div");
     gate.className = "weft-qr-gate";
+    // (In the PDF a click anywhere on it opens the address, see exportPdf.tsx.)
+    if (ctx.mode === "print" && data.url) gate.setAttribute("data-pdf-link", data.url);
     if (data.qrSvg) {
       var box = document.createElement("div");
       box.className = "weft-qr-code";
@@ -101,28 +106,49 @@ export function renderIframe(root, props, ctx) {
     return gate;
   }
 
+  // The PDF is a picture made by html2canvas, which knows no "…" of its own: a long address is cut off here, where the others show the "…".
+  function shorten(link) {
+    if (!link.clientWidth || !document.createRange) return;
+    var style = window.getComputedStyle(link);
+    // (With a letter's room to spare: html2canvas draws a line a little wider than the browser measures it.)
+    var room = link.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.fontSize);
+    var range = document.createRange();
+    var wide = function () {
+      range.selectNodeContents(link);
+      return range.getBoundingClientRect().width > room + 0.5;
+    };
+    if (!wide()) return;
+    var all = link.textContent;
+    // (As wide as it was, whatever is left of the words; and no "…" of the browser's on top of ours.)
+    link.style.width = link.offsetWidth + "px";
+    link.style.textOverflow = "clip";
+    var fits = 0;
+    var tooMuch = all.length;
+    while (tooMuch - fits > 1) {
+      var middle = Math.floor((fits + tooMuch) / 2);
+      link.textContent = all.slice(0, middle) + "…";
+      if (wide()) tooMuch = middle;
+      else fits = middle;
+    }
+    link.textContent = all.slice(0, fits) + "…";
+  }
+
   // A grey box with the icon of what it is.
   function placeholderElement() {
     var box = document.createElement("div");
     box.className = "weft-iframe-placeholder";
     var icon = document.createElement("span");
     icon.className = "weft-iframe-placeholder-icon";
-    icon.innerHTML = (ctx.icons && (data.qrCode ? ctx.icons.qr : ctx.icons.globe)) || "";
+    icon.innerHTML = (ctx.icons && ctx.icons.globe) || "";
     box.appendChild(icon);
     return box;
   }
 
-  // The PDF: the address as text and, if there is one, the QR code - and the address is a link there (data-pdf-link, see exportPdf.tsx).
+  // The PDF of a page without a QR code: its address as text - a link there (data-pdf-link, see exportPdf.tsx).
   function cardElement() {
     var card = document.createElement("div");
     card.className = "weft-iframe-card";
     card.setAttribute("data-pdf-link", data.url);
-    if (data.qrSvg) {
-      var qr = document.createElement("div");
-      qr.className = "weft-iframe-card-qr";
-      qr.innerHTML = data.qrSvg;
-      card.appendChild(qr);
-    }
     var text = document.createElement("div");
     text.className = "weft-iframe-card-text";
     var label = document.createElement("span");
@@ -144,9 +170,11 @@ export function renderIframe(root, props, ctx) {
     root.textContent = "";
   }
 
-  if (ctx.mode === "thumbnail") root.appendChild(placeholderElement());
+  if (data.qrCode) {
+    root.appendChild(gateElement());
+    if (ctx.mode === "print") shorten(root.querySelector(".weft-qr-link"));
+  } else if (ctx.mode === "thumbnail") root.appendChild(placeholderElement());
   else if (ctx.mode === "print") root.appendChild(data.url ? cardElement() : placeholderElement());
-  else if (data.qrCode) root.appendChild(gateElement());
   else root.appendChild(pageElement(data.url));
 
   return {

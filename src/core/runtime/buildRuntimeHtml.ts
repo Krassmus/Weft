@@ -1,4 +1,4 @@
-import QRCode from "qrcode";
+import { qrCodeSvg } from "../blocks/iframe/qrCode";
 // The LMS client library (Stud.IP counterpart lives in its plugin) - embedded unchanged, ahead of the
 // player, which talks to it (see syncLms in player.runtime.js).
 import vanillaLmSource from "./VanillaLM.js?raw";
@@ -252,7 +252,7 @@ async function buildQrCodeSvgs(module: WeftModule): Promise<Record<string, strin
   const entries = await Promise.all(
     blocks.map(async (block): Promise<[string, string] | null> => {
       try {
-        const svg = await QRCode.toString(block.url, { type: "svg", margin: 1 });
+        const svg = await qrCodeSvg(block.url);
         return [block.id, svg];
       } catch {
         return null;

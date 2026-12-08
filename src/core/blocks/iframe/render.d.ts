@@ -18,7 +18,7 @@ export interface IframeRenderContext {
   mode: "play" | "edit" | "thumbnail" | "print";
   text(key: string): string;
   /** The SVG of the grey box of a thumbnail. */
-  icons?: { globe: string; qr: string };
+  icons?: { globe: string };
 }
 
 export interface IframeRenderInstance {

@@ -116,6 +116,8 @@ wenn das Video weiterläuft“ am Trigger von der Zeitmarke zum Aufbau legt daf�
 sofort ausblendet) und den Trigger von „Video läuft weiter“ an – alles normale Events und Trigger. Das Objekt kann wieder
 erscheinen, wenn die Zeitmarke noch einmal erreicht wird. Der Player und der Export kennen keine Sonderfälle.
 
+**Vor- und Zurückspulen** (`src/core/runtime/timeMarks.js`): Abgespielt hält das Video an jeder anhaltenden Zeitmarke, eine nach der anderen. Gesprungen ist nicht angesehen: Übersprungene Zeitmarken halten es nicht an; was sie erscheinen und wieder verschwinden ließen, erscheint gar nicht erst (was bleiben soll, ist danach da). Wird von der Zeitmarke weggesprungen, an der das Video steht, passiert „Video läuft weiter“. Eine Zeitmarke, die eine noch offene Pflichtaufgabe zeigt, lässt sich nicht überspringen - das Video geht dorthin zurück.
+
 ## 4. Feste Events
 
 - **„Start der Folie“** gibt es immer, genau einmal, oben links. Es hat keine Eingangstrigger.

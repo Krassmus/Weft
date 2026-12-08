@@ -43,6 +43,7 @@ import imageSliderRenderSource from "../blocks/imageslider/render.js?raw";
 import imageSliderCss from "../blocks/imageslider/render.css?raw";
 import texRenderSource from "../blocks/tex/render.js?raw";
 import texCss from "../blocks/tex/render.css?raw";
+import timeMarksSource from "./timeMarks.js?raw";
 import playerRuntimeSource from "./player.runtime.js?raw";
 import quizCardCss from "./quizCard.css?raw";
 import playerRuntimeCss from "./player.runtime.css?raw";
@@ -165,6 +166,7 @@ ${codeThemeIds.size > 0 ? `<style>${buildCodeThemeCss(codeThemeIds)}</style>\n` 
 <script>${accentContrastSource.replace(/^export /gm, "")}</script>
 <script>${linkIconsSource.replace(/^export /gm, "")}</script>
 <script>${imageGeometrySource.replace(/^export /gm, "")}</script>
+<script>${timeMarksSource.replace(/^export /gm, "")}</script>
 <script>${filesCryptoSource.replace(/^export /gm, "")}</script>
 <script>${solutionRenderSource.replace(/^export /gm, "")}</script>
 <script>${iframeRenderSource.replace(/^export /gm, "")}</script>

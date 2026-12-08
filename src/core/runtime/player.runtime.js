@@ -2320,14 +2320,17 @@
     // that is reached once more).
     var shown = false;
     var gone = false;
+    var departure = 0; // counts the Abbaus and returns: an Abbau whose animation is overtaken by a new Aufbau hides nothing
     // The animation of an Abbau stays in force (fill forwards) until the block comes back - then it must go.
     var exitAnimation = null;
     if (graphEvents[entranceId]) {
       wrap.style.visibility = "hidden";
       performers[entranceId] = function () {
-        if (shown) return;
+        // (A block whose Abbau is still running can come back: a video moved back to the time mark right away.)
+        if (shown && !gone) return;
         shown = true;
         gone = false;
+        departure++;
         // What appears because the learner pressed Weiter is told to a screen reader (what is there to see is not there to hear).
         if (announceAppearing) announce(speechOfBlock(wrap, block));
         if (exitAnimation) {
@@ -2342,18 +2345,14 @@
     // else: no Aufbau at all ("off") - stays at its natural visibility (visible), no event for it.
 
     if (graphEvents[exitId]) {
-      // Idempotent, and also run by a timer shortly after the animation's duration - see the Aufbau above for why a
-      // "finish" event alone can't be relied on.
-      var hideExit = once(function () {
-        wrap.style.visibility = "hidden";
-        shown = false;
-        happened(exitId);
-      });
       performers[exitId] = function () {
         if (gone) return;
         gone = true;
-        // (A fresh `once` for a block that comes back and goes again.)
-        hideExit = once(function () {
+        // Idempotent, and also run by a timer shortly after the animation's duration - see the Aufbau above for why a
+        // "finish" event alone can't be relied on. A fresh `once` for a block that comes back and goes again.
+        var mine = ++departure;
+        var hideExit = once(function () {
+          if (mine !== departure) return;
           wrap.style.visibility = "hidden";
           shown = false;
           happened(exitId);
@@ -2592,39 +2591,28 @@
       // simplest case) tells it to - see its performer below. Native autoplay would start it a second way.
       videoEl.autoplay = false;
 
-      // Fires each stop point's own event (see videoStopEventId - a block elsewhere can use it as
-      // an Aufbau/Abbau trigger, see BlockEffectEditor) the moment playback reaches it, and pauses
-      // too if any of the ones crossed this tick has stopsVideo true (see VideoStopPointDialog in
-      // BlockPanel.tsx) - detected as "crossed since the last tick" rather than "currentTime ===
-      // timeSeconds" (timeupdate doesn't fire every frame, so an exact match could easily be
-      // skipped over). lastStopCheckTime starts at -1, not 0, so a stop point placed at the very
-      // start (time 0) still fires on the first tick instead of being treated as already-passed.
-      // Doesn't force currentTime back to the stop point itself on pause - it only pauses wherever
-      // playback happens to be when the check catches it, so scrubbing past one on purpose doesn't
-      // get yanked back.
-      // The stop point that has paused the video, until it goes on: that is an event of its own ("video-resume").
-      var pausedAtStopPoint = null;
+      // The time marks (watchTimeMarks, core/runtime/timeMarks.js, inlined ahead of this file): their events, the stops - and what jumping over them does.
       if (block.stopPoints && block.stopPoints.length > 0) {
-        var lastStopCheckTime = -1;
-        videoEl.addEventListener("timeupdate", function () {
-          var current = videoEl.currentTime;
-          var shouldPause = false;
-          var pausedHere = null;
-          for (var i = 0; i < block.stopPoints.length; i++) {
-            var stopPoint = block.stopPoints[i];
-            if (lastStopCheckTime < stopPoint.timeSeconds && current >= stopPoint.timeSeconds) {
-              happened(videoStopEventId(block.id, stopPoint.id));
-              if (stopPoint.stopsVideo) {
-                shouldPause = true;
-                pausedHere = stopPoint.id;
-              }
-            }
-          }
-          if (shouldPause) {
-            pausedAtStopPoint = pausedHere;
-            videoEl.pause();
-          }
-          lastStopCheckTime = current;
+        watchTimeMarks(videoEl, block.stopPoints, {
+          stopEvent: function (markId) {
+            return videoStopEventId(block.id, markId);
+          },
+          resumeEvent: function (markId) {
+            return videoResumeEventId(block.id, markId);
+          },
+          happened: happened,
+          triggersFrom: function (eventId) {
+            return outgoingTriggers[eventId] || [];
+          },
+          send: function (trigger) {
+            if (trigger.weiter) {
+              waitingForWeiter[trigger.id] = trigger;
+              updateAdvanceButtons();
+            } else deliver(trigger, false);
+          },
+          isPendingTask: function (taskId) {
+            return !!requiredPending[taskId];
+          },
         });
       }
 
@@ -2650,11 +2638,6 @@
       var hasFiredStart = false;
       videoEl.addEventListener("play", function () {
         if (playButton) playButton.classList.add("is-hidden");
-        if (pausedAtStopPoint !== null) {
-          var resumedAt = pausedAtStopPoint;
-          pausedAtStopPoint = null;
-          happened(videoResumeEventId(block.id, resumedAt));
-        }
         if (!hasFiredStart) {
           hasFiredStart = true;
           happened(videoStartEventId(block.id));

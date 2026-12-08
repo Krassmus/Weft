@@ -948,9 +948,11 @@ describe("the revealer", () => {
 
   it("says in one line what it is (`weft inspect`): the icon, its heading, what its window holds", () => {
     const m = moduleWith("revealer", true);
-    Object.assign(stored(m), { icon: "warning", title: "Achtung", body: "Text", button: { text: "Los", action: "event" } });
+    Object.assign(stored(m), { icon: "warning", title: "Achtung", body: "Text", button: { text: "Los", action: "event" }, showTitle: false });
     expect(descriptorOf("revealer")!.summary!(m.block as never, { labels: {} })).toBe("warning: „Achtung\" + Text + Bild + Button „Los\"");
-    Object.assign(stored(m), { body: "", imageAssetId: null, button: null });
+    Object.assign(stored(m), { showTitle: true });
+    expect(descriptorOf("revealer")!.summary!(m.block as never, { labels: {} })).toContain("„Achtung\" (steht neben dem Icon)");
+    Object.assign(stored(m), { body: "", imageAssetId: null, button: null, showTitle: false });
     expect(descriptorOf("revealer")!.summary!(m.block as never, { labels: {} })).toBe("warning: „Achtung\"");
   });
 

@@ -2905,6 +2905,7 @@
       imageSrc: block.imageAssetId ? assetSrc(block.imageAssetId) : null,
       imageAlt: t.alt !== undefined ? t.alt : block.imageAlt,
       windowStyle: block.windowStyle === "light" ? "light" : "dark",
+      showTitle: !!block.showTitle,
       button: block.button ? { text: t.text !== undefined ? t.text : block.button.text } : null,
     };
   }

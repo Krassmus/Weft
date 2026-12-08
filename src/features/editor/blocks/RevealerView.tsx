@@ -31,6 +31,7 @@ export function RevealerView({ block, lang, defaultLang, mode, open }: { block: 
     imageSrc: block.imageAssetId ? (getObjectUrl(block.imageAssetId) ?? null) : null,
     imageAlt: words.imageAlt,
     windowStyle: block.windowStyle === "light" ? "light" : "dark",
+    showTitle: !!block.showTitle,
     button: block.button ? { text: words.buttonText } : null,
     open: !!open,
   };

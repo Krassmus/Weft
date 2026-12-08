@@ -329,6 +329,7 @@ export const pt: Record<TranslationKey, string> = {
   "ui.revealer_button": "Botão (opcional)",
   "ui.revealer_button_text": "Texto do botão",
   "ui.revealer_button_on": "Mostrar um botão na janela",
+  "ui.revealer_show_title": "Mostrar o título ao lado do ícone",
   "ui.revealer_window": "Janela",
   "ui.revealer_window_dark": "Escura",
   "ui.revealer_window_light": "Clara",

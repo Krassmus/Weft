@@ -2178,6 +2178,10 @@ function RevealerEditor({
           <span>{tr("ui.revealer_title")}</span>
           <input value={words.title} onChange={(e) => say({ title: e.target.value })} />
         </label>
+        <label className="weft-field weft-field-inline">
+          <input type="checkbox" checked={!!block.showTitle} onChange={(e) => onUpdate({ showTitle: e.target.checked })} />
+          <span>{tr("ui.revealer_show_title")}</span>
+        </label>
         <label className="weft-field">
           <span>{tr("ui.revealer_text")}</span>
           <textarea rows={4} value={words.body} onChange={(e) => say({ body: e.target.value })} />

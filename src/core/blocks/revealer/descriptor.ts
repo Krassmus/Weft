@@ -30,6 +30,7 @@ export const revealerBlock: BlockDescriptor<RevealerBlock> = {
     imageAssetId: { type: "asset", kind: "image" },
     imageAlt: { type: "text", translatable: true, translationKey: "alt", cli: { part: "alt", role: "Bildbeschreibung" } },
     windowStyle: { type: "choice", options: ["dark", "light"] },
+    showTitle: { type: "bool" },
   },
   // Its events: its window opens (by a click on the icon or by a trigger, so it is triggerable like a video's start) and, when it has one, the button in the
   // window is clicked (a user event: it comes after the opening, a dashed line - the learner does it). An icon that appears can be opened only after it has.
@@ -68,8 +69,9 @@ export const revealerBlock: BlockDescriptor<RevealerBlock> = {
     imageAlt: "",
     button: { text: tr("ui.revealer_default_button"), action: "event" },
     windowStyle: "dark",
+    showTitle: false,
   }),
-  summary: (block) => `${block.icon}: „${block.title}"${block.body ? " + Text" : ""}${block.imageAssetId ? " + Bild" : ""}${block.button ? ` + Button „${block.button.text}"` : ""}`,
+  summary: (block) => `${block.icon}: „${block.title}"${block.showTitle ? " (steht neben dem Icon)" : ""}${block.body ? " + Text" : ""}${block.imageAssetId ? " + Bild" : ""}${block.button ? ` + Button „${block.button.text}"` : ""}`,
   validate: (block, module) => {
     const problems: BlockProblem[] = [];
     if (block.imageAssetId) {

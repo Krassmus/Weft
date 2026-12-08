@@ -15,6 +15,8 @@ export interface RevealerRenderProps {
   imageSrc: string | null;
   imageAlt: string;
   windowStyle: "dark" | "light";
+  /** The heading stands beside the shut icon. */
+  showTitle?: boolean;
   /** The button of the window; null: none. */
   button: { text: string } | null;
   /** A picture only: the window stands open. */

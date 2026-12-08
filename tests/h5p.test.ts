@@ -272,7 +272,9 @@ describe("H5P import: a video that lies elsewhere", () => {
     const point = kind(result, "revealer")[0];
     expect(point.title).toBe("Zutaten");
     expect(point.body).toBe("Du brauchst:\n• Milch\n• Beeren");
-    expect(kind(result, "text").some((b) => words(b.html) === "Zutaten")).toBe(true);
+    // (What it is for stands beside it, as in H5P: the revealer's own heading, not a text of its own.)
+    expect(point.showTitle).toBe(true);
+    expect(kind(result, "text").some((b) => words(b.html) === "Zutaten")).toBe(false);
   });
 
   it("is embedded without time marks when it was not fetched", () => {

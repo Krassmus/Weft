@@ -7,13 +7,15 @@
 //   it (the window is placed by the icon: at its right unless it would leave the slide there, moved up as far as it needs to at the bottom).
 //
 //   props   what the block says, in the language that is shown: { id, size, x, iconSvg, signColor, color, title, body, imageSrc, imageAlt, windowStyle,
-//           button, open } -
+//           showTitle, button, open } -
 //           size            the side of the icon in cqw (as large as fits in the block's box: the place that knows the slide's shape works it out)
 //           x               where the block stands, in percent of the slide's width (the window goes to the left of the icon near the right edge)
 //           iconSvg, signColor   the picture of the icon, and the colour of the sign on it (core/runtime/revealerGeometry.js)
 //           color           the colour of the icon: the button of the window has it too
 //           title, body, imageSrc, imageAlt   the words of the window - the body is plain text (lines kept) - and its picture (null: none)
 //           windowStyle     "dark" | "light"
+//           showTitle       the heading stands beside the icon while the window is shut, on a plate in the window's colours that holds both
+//                           (at the right of the icon unless it would leave the slide there; a long heading wraps). A click on it opens as well.
 //           button          { text } for the button of the window, null for none
 //           open            a picture only: the window stands open in it (the canvas shows it while the block is selected)
 //   ctx     { mode, text(key), opened(), announce(text) }: "revealerOpen" and "revealerClose" are the words the icon and the x are named by; `opened()` says the
@@ -29,6 +31,9 @@
 // The width of the window as a share of the slide's width, and how far it reaches around the icon (kept in step with render.css).
 var REVEALER_WINDOW_WIDTH_CQW = 28;
 var REVEALER_PAD_CQW = 1.4;
+// The plate with the heading beside the shut icon: how far it reaches around the icon, and how wide it gets at most.
+var REVEALER_LABEL_PAD_CQW = 0.6;
+var REVEALER_LABEL_WIDTH_CQW = 34;
 
 export function renderRevealer(root, props, ctx) {
   var live = ctx.mode === "play";
@@ -49,6 +54,18 @@ export function renderRevealer(root, props, ctx) {
     icon.setAttribute("aria-controls", panelId);
   }
   icon.innerHTML = data.iconSvg;
+
+  // The heading beside the shut icon. (Not read out: the icon is named by the heading already.)
+  var label = null;
+  var labelText = null;
+  var observer = null;
+  if (data.showTitle) {
+    label = document.createElement("div");
+    label.className = "weft-revealer-label is-" + (data.windowStyle === "light" ? "light" : "dark") + (live ? "" : " is-picture");
+    label.setAttribute("aria-hidden", "true");
+    labelText = document.createElement("span");
+    label.appendChild(labelText);
+  }
 
   var panel = document.createElement("div");
   panel.className = "weft-revealer-panel is-" + (data.windowStyle === "light" ? "light" : "dark") + (live ? "" : " is-picture");
@@ -108,8 +125,28 @@ export function renderRevealer(root, props, ctx) {
     }
     if (picture) picture.setAttribute("alt", data.imageAlt || "");
     if (action) action.textContent = data.button ? data.button.text : "";
+    if (label) {
+      labelText.textContent = data.title;
+      label.hidden = !String(data.title || "").trim();
+    }
   };
   fill();
+
+  // The plate is measured against the icon (whose width is `size` cqw), so that no slide is needed to tell how much room it has.
+  function placeLabel() {
+    if (!label) return;
+    label.classList.remove("is-right");
+    label.style.maxWidth = "";
+    // (Not laid out yet, or on a page that is not shown: the observer comes back to it.)
+    if (!root.offsetWidth) return;
+    var width = (label.offsetWidth * data.size) / root.offsetWidth;
+    var roomRight = 100 - data.x + REVEALER_LABEL_PAD_CQW;
+    if (width <= roomRight) return;
+    var roomLeft = data.x + data.size + REVEALER_LABEL_PAD_CQW;
+    var toLeft = roomLeft > roomRight;
+    label.classList.toggle("is-right", toLeft);
+    label.style.maxWidth = Math.min(REVEALER_LABEL_WIDTH_CQW, toLeft ? roomLeft : roomRight) + "cqw";
+  }
 
   // On the side of the icon that has room: the window stands at the right of the icon unless it would leave the slide there (then at its left), and is
   // moved up as far as it needs to when it would leave the slide at the bottom.
@@ -141,13 +178,20 @@ export function renderRevealer(root, props, ctx) {
 
   if (live) {
     // A click on the icon opens the window (and is then the event of the graph as well: `opened()`), or closes it when it is open.
-    icon.addEventListener("click", function () {
+    var toggle = function () {
       if (isOpen) setOpen(false);
       else {
         setOpen(true);
         ctx.opened();
       }
-    });
+    };
+    icon.addEventListener("click", toggle);
+    if (label)
+      label.addEventListener("click", function () {
+        // (The icon is the button: it has the focus then, and Escape closes the window.)
+        icon.focus();
+        toggle();
+      });
     closeButton.addEventListener("click", function () {
       setOpen(false);
     });
@@ -160,9 +204,19 @@ export function renderRevealer(root, props, ctx) {
     });
   }
 
+  if (label) root.appendChild(label);
   root.appendChild(icon);
   root.appendChild(panel);
   if (!live && data.open) setOpen(true);
+  if (label) {
+    // At once where the place is laid out already (the editor); the player puts the block on the page after, and fonts may come later.
+    placeLabel();
+    if (typeof ResizeObserver === "function") {
+      observer = new ResizeObserver(placeLabel);
+      observer.observe(root);
+      observer.observe(label);
+    }
+  }
 
   return {
     button: action,
@@ -177,8 +231,10 @@ export function renderRevealer(root, props, ctx) {
     update: function (next) {
       data = next;
       fill();
+      placeLabel();
     },
     destroy: function () {
+      if (observer) observer.disconnect();
       root.classList.remove("weft-block-revealer", "is-open");
       root.style.cssText = before;
       root.replaceChildren();

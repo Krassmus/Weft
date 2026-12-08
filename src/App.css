@@ -635,8 +635,9 @@ img.weft-thumb-block {
   border-radius: 0;
 }
 
-/* A shape's shadow reaches past its box - in the thumbnails too (the box of the thumbnail itself clips it). */
-.weft-thumb-block-shape {
+/* A shape's shadow reaches past its box - in the thumbnails too (the box of the thumbnail itself clips it). So does the heading beside a revealer. */
+.weft-thumb-block-shape,
+.weft-thumb-block-revealer {
   overflow: visible;
 }
 

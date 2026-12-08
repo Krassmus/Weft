@@ -263,7 +263,7 @@ function ThumbBlockBody({
   const view = viewOf(block.kind);
   if (view) {
     return (
-      <div className="weft-thumb-block" style={style}>
+      <div className={block.kind === "revealer" ? "weft-thumb-block weft-thumb-block-revealer" : "weft-thumb-block"} style={style}>
         <view.View block={block} lang={lang} defaultLang={defaultLang} selected={false} mode={exportPxPerCqw ? "print" : "thumbnail"} qrSvg={qrSvg} progress={progress} />
       </div>
     );

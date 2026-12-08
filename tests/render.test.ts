@@ -1384,6 +1384,46 @@ describe.each(MODES)("a revealer drawn for %s", (mode) => {
     expect(panel(root).className).toContain("is-light");
   });
 
+  it("shows the heading beside the shut icon where it is told to, on a plate in the window's colours", () => {
+    const without = element();
+    renderRevealer(without, props, context());
+    expect(find(without, ".weft-revealer-label")).toBeNull();
+    const root = element();
+    const instance = renderRevealer(root, { ...props, windowStyle: "light", showTitle: true }, context());
+    const label = find(root, ".weft-revealer-label") as HTMLElement;
+    expect(label.textContent).toBe("Titel");
+    expect(label.className).toContain("is-light");
+    expect(label.getAttribute("aria-hidden")).toBe("true");
+    instance.update({ ...props, showTitle: true, title: "Title" });
+    expect(label.textContent).toBe("Title");
+    instance.update({ ...props, showTitle: true, title: " " });
+    expect(label.hidden).toBe(true);
+    instance.destroy();
+    expect(root.childNodes.length).toBe(0);
+  });
+
+  it("turns the plate with the heading to the left of the icon only where it would leave the slide", () => {
+    // The icon is 45 pixels wide (4.5cqw), the plate 200 pixels: 20cqw.
+    const original = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, "offsetWidth");
+    Object.defineProperty(window.HTMLElement.prototype, "offsetWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("weft-revealer-label") ? 200 : 45;
+      },
+    });
+    const label = (x: number) => {
+      const root = element();
+      renderRevealer(root, { ...props, x, showTitle: true }, context());
+      return find(root, ".weft-revealer-label") as HTMLElement;
+    };
+    const far = label(60);
+    const near = label(90);
+    if (original) Object.defineProperty(window.HTMLElement.prototype, "offsetWidth", original);
+    else delete (window.HTMLElement.prototype as unknown as Record<string, unknown>).offsetWidth;
+    expect(far.classList.contains("is-right")).toBe(false);
+    expect(near.classList.contains("is-right")).toBe(true);
+  });
+
   it("puts the window to the left of the icon near the right edge of the slide - and only there", () => {
     const near = element();
     renderRevealer(near, { ...props, x: 92, open: true }, context());
@@ -1420,6 +1460,15 @@ describe.each(MODES)("a revealer drawn for %s", (mode) => {
       icon.click();
       expect(panel(root).hidden).toBe(true);
       expect(root.classList.contains("is-open")).toBe(false);
+      expect(ctx.opened).toHaveBeenCalledTimes(1);
+    });
+
+    it("is opened by a click on the heading beside the icon as well", () => {
+      const root = element();
+      const ctx = context();
+      renderRevealer(root, { ...props, showTitle: true }, ctx);
+      (find(root, ".weft-revealer-label") as HTMLElement).click();
+      expect(panel(root).hidden).toBe(false);
       expect(ctx.opened).toHaveBeenCalledTimes(1);
     });
 

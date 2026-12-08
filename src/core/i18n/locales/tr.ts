@@ -329,6 +329,7 @@ export const tr: Record<TranslationKey, string> = {
   "ui.revealer_button": "Düğme (isteğe bağlı)",
   "ui.revealer_button_text": "Düğmenin etiketi",
   "ui.revealer_button_on": "Pencerede bir düğme göster",
+  "ui.revealer_show_title": "Başlığı simgenin yanında göster",
   "ui.revealer_window": "Pencere",
   "ui.revealer_window_dark": "Koyu",
   "ui.revealer_window_light": "Açık",

@@ -796,6 +796,8 @@ export interface RevealerBlock extends BaseBlock {
   button: RevealerButton | null;
   /** The look of the window: dark (the default) or light. */
   windowStyle: "dark" | "light";
+  /** The heading stands beside the icon already while the window is shut, on a plate in the colours of the window that holds both. */
+  showTitle?: boolean;
   translations?: Record<string, BlockTranslation>;
 }
 

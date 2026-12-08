@@ -71,6 +71,64 @@
   box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.18);
 }
 
+/* The heading beside the shut icon: a plate in the window's colours that holds the icon and the words (render.js turns it to the left of the icon
+   near the right edge of the slide). The window takes its place. (padding and min-height in percent: of the icon, which the block is as large as.) */
+.weft-revealer-label {
+  position: absolute;
+  z-index: 1;
+  left: -0.6cqw;
+  top: -0.6cqw;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 34cqw;
+  min-height: calc(100% + 1.2cqw);
+  padding: 0.5cqw 1.6cqw 0.5cqw calc(100% + 1.4cqw);
+  border-radius: var(--slide-ui-panel-radius);
+  clip-path: var(--slide-ui-panel-clip);
+  font-family: var(--slide-ui-font);
+  letter-spacing: var(--slide-ui-spacing);
+  font-size: calc(1.35cqw * var(--slide-ui-scale));
+  font-weight: var(--slide-ui-heading-weight);
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.weft-revealer-label.is-right {
+  left: auto;
+  right: -0.6cqw;
+  padding: 0.5cqw calc(100% + 1.4cqw) 0.5cqw 1.6cqw;
+}
+
+.weft-revealer-label[hidden] {
+  display: none;
+}
+
+.weft-revealer-label.is-dark {
+  background: #1c2230;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: 0 0.5cqw 1.4cqw rgba(0, 0, 0, 0.35);
+}
+
+.weft-revealer-label.is-light {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  color: #111827;
+  box-shadow: 0 0.5cqw 1.4cqw rgba(0, 0, 0, 0.18);
+}
+
+.weft-revealer-label:not(.is-picture):hover + .weft-revealer-icon svg {
+  transform: scale(1.08);
+}
+
+.weft-block-revealer.is-open .weft-revealer-label {
+  visibility: hidden;
+}
+
 .weft-revealer-title {
   margin: 0 0 0.5cqw;
   font-size: calc(1.5cqw * var(--slide-ui-scale));
@@ -157,7 +215,8 @@
   overflow: visible;
 }
 
-.weft-revealer-icon.is-picture {
+.weft-revealer-icon.is-picture,
+.weft-revealer-label.is-picture {
   cursor: default;
 }
 

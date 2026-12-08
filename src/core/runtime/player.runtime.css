@@ -214,6 +214,12 @@ body {
   overflow: visible;
 }
 
+/* An open window lies over what stands near it - the other icons and their headings too. (The player stacks the blocks with a z-index of their own on
+   the element, which only !important outweighs.) */
+.weft-block-revealer.is-open {
+  z-index: 1000 !important;
+}
+
 /* A shape's own drop-shadow (or a thick stroke's outer half) can extend past its bounding box -
    see the matching .weft-block override for .weft-edit-block-inner-shape in App.css. */
 .weft-block-shape,

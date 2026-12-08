@@ -86,30 +86,21 @@ function shown(b: Builder, page: Draft, node: H5pNode, entry: Params): string[] 
     if (address && /^(https?:|mailto:|tel:)/i.test(url)) page.add({ kind: "link", position: box(x, y, 30, 8), url, text: plain(str(node.params.title)) || label || url });
   } else if (isButton(node, entry)) {
     const body = plain(text, "• ") || plain(str(node.params.alt));
+    // (H5P writes what the button is for beside it: so does the revealer.)
+    const heading = label.replace(/\s+/g, " ").trim();
     page.add({
       kind: "revealer",
       position: box(x, y, 4, b.vertical(4)),
       icon: "info",
       color: "#1a73d9",
-      title: label || body.split("\n")[0]?.slice(0, 60) || "…",
-      body,
+      title: heading || body.split("\n")[0]?.slice(0, 60) || "…",
+      body: body === heading ? "" : body,
       imageAssetId: asset?.id ?? null,
       imageAlt: plain(str(node.params.alt)),
       button: null,
       windowStyle: "light",
+      showTitle: !!heading,
     });
-    // (H5P writes what the button is for beside it.)
-    if (label) {
-      const width = Math.min(94 - x, label.length * 1.05 + 2.4);
-      if (width >= 8) {
-        page.add({
-          kind: "text",
-          position: box(x + 5, y, width, b.vertical(4)),
-          html: richHtml(escapeHtml(label), { size: 1.8 }),
-          box: { fill: "#ffffff", fillOpacity: 0.92, borderColor: null, borderOpacity: 1, borderWidth: 0, radius: 0.6, padding: 0.6 },
-        });
-      }
-    }
   } else if (asset) {
     // (Sizes are in em of a text of 16px on a video 640 wide.)
     const width = Math.min(100 - x, num(entry.width, 10) * 2.5);

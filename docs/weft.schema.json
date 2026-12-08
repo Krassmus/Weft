@@ -2686,6 +2686,10 @@
         "position": {
           "$ref": "#/definitions/BlockPosition"
         },
+        "showTitle": {
+          "description": "The heading stands beside the icon already while the window is shut, on a plate in the colours of the window that holds both.",
+          "type": "boolean"
+        },
         "title": {
           "type": "string"
         },

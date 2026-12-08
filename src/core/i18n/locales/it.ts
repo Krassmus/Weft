@@ -329,6 +329,7 @@ export const it: Record<TranslationKey, string> = {
   "ui.revealer_button": "Pulsante (facoltativo)",
   "ui.revealer_button_text": "Etichetta del pulsante",
   "ui.revealer_button_on": "Mostra un pulsante nella finestra",
+  "ui.revealer_show_title": "Mostra il titolo accanto all’icona",
   "ui.revealer_window": "Finestra",
   "ui.revealer_window_dark": "Scura",
   "ui.revealer_window_light": "Chiara",

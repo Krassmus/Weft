@@ -1530,7 +1530,7 @@
     },
     "ImageSliderBlock": {
       "additionalProperties": false,
-      "description": "An image slider (\"Bild-Slider\"): two or more pictures laid over each other. The first is the background; each further one lies over it and is cut off at the right - a slider under the picture (one for each further picture, one below the other) moves that edge from the left (nothing of the picture is seen) to the right (all of it). Every picture has three fixed points (`points`); the pictures are stretched, shifted and turned so that the fixed points of each lie on those of the first one - aerial photographs taken from different places or at a different zoom then lie exactly over each other. Lives on pages only; it has no events and nothing to answer.",
+      "description": "An image slider (\"Bild-Slider\"): two or more pictures laid over each other. The first is the background; each further one lies over it and is cut off at the right - a slider under the picture (one for each further picture, one below the other) moves that edge from the left (nothing of the picture is seen) to the right (all of it). Every picture has three fixed points (`points`) - four with `perspective`; the pictures are stretched, shifted and turned (with four points also tilted in perspective) so that the fixed points of each lie on those of the first one - aerial photographs taken from different places or at a different zoom then lie exactly over each other. Lives on pages only; it has no events and nothing to answer.",
       "properties": {
         "actionEffects": {
           "description": "What the block does between its Aufbau and its Abbau (see ActionEffect) - in the order they were made; when they happen is a matter of the page's graph. Absent: none (a module saved before they existed).",
@@ -1568,6 +1568,10 @@
           "$ref": "#/definitions/OrderKey",
           "description": "Stacking order among the blocks of its page/layout (later = on top) - see ordering.ts."
         },
+        "perspective": {
+          "description": "A fourth fixed point: the pictures are laid over each other with a correction of the perspective (a trapezoid, for pictures taken at a slant).",
+          "type": "boolean"
+        },
         "position": {
           "$ref": "#/definitions/BlockPosition"
         },
@@ -1592,7 +1596,7 @@
     },
     "ImageSliderItem": {
       "additionalProperties": false,
-      "description": "One picture of an image slider (ImageSliderBlock): its file, a caption (the label of its slider) and - for every picture but the first - the three fixed points that say how it is laid over the first one (see ImageSliderBlock.points).",
+      "description": "One picture of an image slider (ImageSliderBlock): its file, a caption (the label of its slider) and - for every picture but the first - the fixed points that say how it is laid over the first one (see ImageSliderBlock).",
       "properties": {
         "assetId": {
           "anyOf": [
@@ -1613,12 +1617,10 @@
           "$ref": "#/definitions/UUID"
         },
         "points": {
-          "description": "Where the three fixed points lie in this picture. Absent: the points of DEFAULT_IMAGE_POINTS.",
+          "description": "Where the fixed points lie in this picture: three, or four where the block corrects the perspective (ImageSliderBlock.perspective; of four only the first three count without it). Absent, or a point missing: the default points of blocks/imageslider/render.js.",
           "items": {
             "$ref": "#/definitions/ImagePoint"
           },
-          "maxItems": 3,
-          "minItems": 3,
           "type": "array"
         }
       },

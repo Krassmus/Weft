@@ -3441,6 +3441,7 @@
         .map(function (item) {
           return { id: item.id, src: assetSrc(item.assetId), label: (t && t.items && t.items[item.id] !== undefined ? t.items[item.id] : item.caption) || "", points: item.points };
         }),
+      perspective: block.perspective === true,
     };
   }
 

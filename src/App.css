@@ -3534,6 +3534,10 @@ button.weft-timeline-node-icon:hover {
   background: #2563eb;
 }
 
+.weft-imgpoints-marker.is-4 {
+  background: #b45309;
+}
+
 .weft-imgpoints-marker:active {
   cursor: grabbing;
 }

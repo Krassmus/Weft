@@ -1,21 +1,37 @@
 // An image slider (ImageSliderBlock): pictures laid over each other. The first is the background, each further one lies over it and is cut off at the
-// right by a slider of its own (below the picture) - and is stretched, shifted and turned so that its three fixed points lie on those of the background.
+// right by a slider of its own (below the picture) - and is stretched, shifted and turned so that its fixed points lie on those of the background.
 // Plain JavaScript without imports: the player inlines it (the `export` stripped), the editor imports it (RenderHost).
 
-/** Where the three fixed points lie in a picture that has not been given any: a triangle in the middle (fractions of the picture's width and height). */
+/** Where the fixed points lie in a picture that has not been given any: a triangle in the middle (fractions of the picture's width and height). */
 export var DEFAULT_IMAGE_POINTS = [
   { x: 0.25, y: 0.25 },
   { x: 0.75, y: 0.25 },
   { x: 0.5, y: 0.75 },
 ];
 
-/** The three fixed points of a picture: its own if they are well-formed, else DEFAULT_IMAGE_POINTS. */
-export function imageSliderPoints(points) {
-  if (!Array.isArray(points) || points.length !== 3) return DEFAULT_IMAGE_POINTS;
-  for (var i = 0; i < 3; i++) {
-    if (!points[i] || typeof points[i].x !== "number" || typeof points[i].y !== "number" || !isFinite(points[i].x) || !isFinite(points[i].y)) return DEFAULT_IMAGE_POINTS;
-  }
-  return points;
+/** The same for the four points of a correction of the perspective: the corners of a rectangle in the middle. */
+export var DEFAULT_IMAGE_POINTS_4 = [
+  { x: 0.25, y: 0.25 },
+  { x: 0.75, y: 0.25 },
+  { x: 0.75, y: 0.75 },
+  { x: 0.25, y: 0.75 },
+];
+
+/**
+ * The `count` (3, or 4) fixed points of a picture: its own where they are well-formed, a default point for each that is missing or broken. (The picture's own
+ * array where it is complete as it is.)
+ */
+export function imageSliderPoints(points, count) {
+  var n = count === 4 ? 4 : 3;
+  var defaults = n === 4 ? DEFAULT_IMAGE_POINTS_4 : DEFAULT_IMAGE_POINTS;
+  if (!Array.isArray(points) || points.length === 0) return defaults;
+  var own = function (p) {
+    return !!p && typeof p.x === "number" && typeof p.y === "number" && isFinite(p.x) && isFinite(p.y);
+  };
+  if (points.length === n && points.every(own)) return points;
+  return defaults.map(function (fallback, i) {
+    return own(points[i]) ? points[i] : fallback;
+  });
 }
 
 /**
@@ -40,15 +56,66 @@ export function affineFromPoints(from, to) {
   return [row1[0], row2[0], row1[1], row2[1], row1[2], row2[2]];
 }
 
-/** The CSS matrix() of a picture of the size `width` by `height` (px) that takes its fixed points `own` onto the points `reference` of the background (the same size). Null: none (the points lie on a line). */
-export function imageSliderTransform(own, reference, width, height) {
+/**
+ * The projective map (a homography: what a photograph of a plane taken at a slant does) that takes the four points `from` onto the four points `to`, as
+ * [h11, h12, h13, h21, h22, h23, h31, h32]: x' = (h11 x + h12 y + h13) / (h31 x + h32 y + 1), y' = (h21 x + h22 y + h23) / (the same). Null where three of
+ * the points of `from` or of `to` lie on one line.
+ */
+export function homographyFromPoints(from, to) {
+  var triples = [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]];
+  var onLine = function (points) {
+    return triples.some(function (t) {
+      var three = [points[t[0]], points[t[1]], points[t[2]]];
+      return affineFromPoints(three, three) === null;
+    });
+  };
+  if (onLine(from) || onLine(to)) return null;
+  // Eight equations for the eight unknowns (two for each pair of points), solved by elimination with the largest pivot of each column.
+  var rows = [];
+  for (var i = 0; i < 4; i++) {
+    var x = from[i].x, y = from[i].y, u = to[i].x, v = to[i].y;
+    rows.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
+    rows.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+  }
+  for (var col = 0; col < 8; col++) {
+    var pivot = col;
+    for (var r = col + 1; r < 8; r++) if (Math.abs(rows[r][col]) > Math.abs(rows[pivot][col])) pivot = r;
+    if (!(Math.abs(rows[pivot][col]) > 1e-12)) return null;
+    var swap = rows[col];
+    rows[col] = rows[pivot];
+    rows[pivot] = swap;
+    for (var other = 0; other < 8; other++) {
+      if (other === col) continue;
+      var factor = rows[other][col] / rows[col][col];
+      for (var c = col; c < 9; c++) rows[other][c] -= factor * rows[col][c];
+    }
+  }
+  return rows.map(function (row, k) {
+    return row[8] / row[k];
+  });
+}
+
+/**
+ * The CSS transform of a picture of the size `width` by `height` (px) that takes its fixed points `own` onto the points `reference` of the background (the same
+ * size): a matrix() of three points, or - with `perspective` - a matrix3d() of four. Null: none (points on a line; or, with four points, a picture that would
+ * be turned inside out - one of its corners behind the viewer).
+ */
+export function imageSliderTransform(own, reference, width, height, perspective) {
+  var count = perspective ? 4 : 3;
   var scaled = function (points) {
-    return imageSliderPoints(points).map(function (p) {
+    return imageSliderPoints(points, count).map(function (p) {
       return { x: p.x * width, y: p.y * height };
     });
   };
-  var m = affineFromPoints(scaled(own), scaled(reference));
-  return m ? "matrix(" + m.join(",") + ")" : null;
+  if (!perspective) {
+    var m = affineFromPoints(scaled(own), scaled(reference));
+    return m ? "matrix(" + m.join(",") + ")" : null;
+  }
+  var h = homographyFromPoints(scaled(own), scaled(reference));
+  if (!h) return null;
+  var corners = [[0, 0], [width, 0], [0, height], [width, height]];
+  if (corners.some(function (corner) { return !(h[6] * corner[0] + h[7] * corner[1] + 1 > 1e-6); })) return null;
+  return "matrix3d(" + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, 1].join(",") + ")";
 }
 
 export function renderImageSlider(root, props, ctx) {
@@ -85,7 +152,7 @@ export function renderImageSlider(root, props, ctx) {
     var items = shown();
     layers.forEach(function (layer, k) {
       var item = items[k + 1];
-      var transform = imageSliderTransform(item.points, items[0].points, w, h);
+      var transform = imageSliderTransform(item.points, items[0].points, w, h, current.perspective);
       layer.image.style.width = w + "px";
       layer.image.style.height = h + "px";
       layer.image.style.transform = transform || "none";

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { affineFromPoints, imageSliderPoints } from "../../../core/blocks/imageslider/render.js";
+import { affineFromPoints, homographyFromPoints, imageSliderPoints } from "../../../core/blocks/imageslider/render.js";
 import { useAssetStore } from "../../../core/assets/assetStore";
 import { itemWording } from "../../../core/document/translations";
 import { tr } from "../../../core/i18n/tr";
@@ -11,11 +11,9 @@ import { useBackdropClose } from "../useBackdropClose";
 import { useDialogA11y } from "../useDialogA11y";
 import { useEditingLanguage } from "../useEditingLanguage";
 
-type Points = [ImagePoint, ImagePoint, ImagePoint];
-
-/** The three fixed points of a picture as they are used: its own, else the default triangle. */
-function pointsOf(item: ImageSliderItem): Points {
-  return imageSliderPoints(item.points) as Points;
+/** The fixed points of a picture as they are used (three, or four with a correction of the perspective): its own, else the default ones. */
+function pointsOf(item: ImageSliderItem, count: number): ImagePoint[] {
+  return imageSliderPoints(item.points, count);
 }
 
 /** Sidebar section of an image slider: the fixed points that lay the pictures over the first one, set in a window of their own. */
@@ -26,6 +24,11 @@ export function ImageSliderEditor({ block, onUpdate }: { block: ImageSliderBlock
     <>
       <Collapsible title={tr("ui.imageslider_points")}>
         <p className="weft-hint">{tr("ui.imageslider_points_hint")}</p>
+        <label className="weft-field weft-field-inline">
+          <input type="checkbox" checked={block.perspective === true} onChange={(e) => onUpdate({ perspective: e.target.checked ? true : undefined })} />
+          <span>{tr("ui.imageslider_perspective")}</span>
+        </label>
+        {block.perspective && <p className="weft-hint">{tr("ui.imageslider_perspective_hint")}</p>}
         <button type="button" className="weft-ghost-button weft-full-width" disabled={shown.length < 2} onClick={() => setOpen(true)}>
           {tr("ui.imageslider_points_open")}
         </button>
@@ -36,8 +39,8 @@ export function ImageSliderEditor({ block, onUpdate }: { block: ImageSliderBlock
   );
 }
 
-/** A picture with its three numbered points on it, to be dragged (or moved with the arrow keys). `onDrag` says where one is while it is dragged, `onCommit` that it was let go. */
-function PointPicker({ src, points, onDrag, onCommit }: { src: string | undefined; points: Points; onDrag: (index: number, point: ImagePoint) => void; onCommit: () => void }) {
+/** A picture with its numbered points on it, to be dragged (or moved with the arrow keys). `onDrag` says where one is while it is dragged, `onCommit` that it was let go. */
+function PointPicker({ src, points, onDrag, onCommit }: { src: string | undefined; points: ImagePoint[]; onDrag: (index: number, point: ImagePoint) => void; onCommit: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
   return (
@@ -87,8 +90,8 @@ function PointPicker({ src, points, onDrag, onCommit }: { src: string | undefine
 }
 
 /**
- * The window in which the fixed points are set: the background (the first picture) on the left, the picture that is laid over it on the right - each with its three
- * points, to be put on the same three places - and under them the two laid over each other as the learner will see them (with the slider to move).
+ * The window in which the fixed points are set: the background (the first picture) on the left, the picture that is laid over it on the right - each with its
+ * points, to be put on the same places - and under them the two laid over each other as the learner will see them (with the slider to move).
  * What is dragged is kept here until it is let go, so that a drag is one step of the history.
  */
 function PointsDialog({ block, onUpdate, onClose }: { block: ImageSliderBlock; onUpdate: (patch: Partial<ImageSliderBlock>) => void; onClose: () => void }) {
@@ -99,7 +102,7 @@ function PointsDialog({ block, onUpdate, onClose }: { block: ImageSliderBlock; o
   const { lang, defaultLang } = useEditingLanguage();
   const shown = block.items.filter((item) => item.assetId);
   const [selectedId, setSelectedId] = useState(shown[1]?.id ?? "");
-  const [draft, setDraft] = useState<Record<string, Points>>({});
+  const [draft, setDraft] = useState<Record<string, ImagePoint[]>>({});
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -116,10 +119,12 @@ function PointsDialog({ block, onUpdate, onClose }: { block: ImageSliderBlock; o
   const draftRef = useRef(draft);
   const blockRef = useRef(block);
   blockRef.current = block;
-  const current = (item: ImageSliderItem): Points => draft[item.id] ?? pointsOf(item);
+  const count = block.perspective ? 4 : 3;
+  // (Points that are dragged are complete; the others are those of the picture, completed.)
+  const current = (item: ImageSliderItem): ImagePoint[] => draft[item.id] ?? pointsOf(item, count);
 
   const drag = (item: ImageSliderItem) => (index: number, point: ImagePoint) => {
-    const next = [...(draftRef.current[item.id] ?? pointsOf(blockRef.current.items.find((i) => i.id === item.id) ?? item))] as Points;
+    const next = [...(draftRef.current[item.id] ?? pointsOf(blockRef.current.items.find((i) => i.id === item.id) ?? item, count))];
     next[index] = point;
     draftRef.current = { ...draftRef.current, [item.id]: next };
     setDraft(draftRef.current);
@@ -138,7 +143,7 @@ function PointsDialog({ block, onUpdate, onClose }: { block: ImageSliderBlock; o
     onUpdate({ items: block.items.map((i) => (i.id === background.id || i.id === selected.id ? { ...i, points: undefined } : i)) });
   };
 
-  const online = (points: Points) => affineFromPoints(points, points) === null;
+  const degenerate = (points: ImagePoint[]) => (count === 4 ? homographyFromPoints(points, points) : affineFromPoints(points, points)) === null;
   // (The preview shows the two pictures with the points as they are dragged.)
   const preview: ImageSliderBlock = {
     ...block,
@@ -180,7 +185,7 @@ function PointsDialog({ block, onUpdate, onClose }: { block: ImageSliderBlock; o
             <PointPicker src={selected.assetId ? getObjectUrl(selected.assetId) : undefined} points={current(selected)} onDrag={drag(selected)} onCommit={() => commit(selected)} />
           </div>
         </div>
-        {(online(current(background)) || online(current(selected))) && <p className="weft-hint is-warning">{tr("ui.imageslider_points_line")}</p>}
+        {(degenerate(current(background)) || degenerate(current(selected))) && <p className="weft-hint is-warning">{tr("ui.imageslider_points_line")}</p>}
         <div className="weft-imgpoints-caption">{tr("ui.imageslider_points_preview")}</div>
         <div className="weft-imgpoints-preview">
           <ImageSliderView block={preview} lang={lang} defaultLang={defaultLang} mode="edit" interactive />

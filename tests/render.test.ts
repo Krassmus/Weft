@@ -6,7 +6,7 @@ import { renderChecker } from "../src/core/blocks/checker/render.js";
 import { clozeIsRight, renderCloze } from "../src/core/blocks/cloze/render.js";
 import { lineNumberDigits, renderCode, splitCodeLines } from "../src/core/blocks/code/render.js";
 import { renderIframe } from "../src/core/blocks/iframe/render.js";
-import { affineFromPoints, imageSliderTransform, renderImageSlider } from "../src/core/blocks/imageslider/render.js";
+import { affineFromPoints, homographyFromPoints, imageSliderPoints, imageSliderTransform, renderImageSlider } from "../src/core/blocks/imageslider/render.js";
 import { renderLanguage } from "../src/core/blocks/language/render.js";
 import { renderProgress } from "../src/core/blocks/progress/render.js";
 import { linkHref, renderLink } from "../src/core/blocks/link/render.js";
@@ -2833,6 +2833,51 @@ describe("what an image slider works out", () => {
     expect(imageSliderTransform([P(0.1, 0.1), P(0.2, 0.2), P(0.3, 0.3)], undefined, 200, 100)).toBeNull();
     // (the points are fractions of the picture: 100 px wide, 100 px high -> 200 x 100 px of the frame)
     expect(imageSliderTransform([P(0, 0), P(1, 0), P(0, 1)], [P(0, 0), P(0.5, 0), P(0, 1)], 200, 100)).toBe("matrix(0.5,0,0,1,0,0)");
+  });
+});
+
+describe("what an image slider works out with four points (the perspective)", () => {
+  const P = (x: number, y: number) => ({ x, y });
+  const square = [P(0, 0), P(100, 0), P(100, 100), P(0, 100)];
+  const apply = (h: number[], p: { x: number; y: number }) => {
+    const w = h[6] * p.x + h[7] * p.y + 1;
+    return { x: (h[0] * p.x + h[1] * p.y + h[2]) / w, y: (h[3] * p.x + h[4] * p.y + h[5]) / w };
+  };
+
+  it("takes four points onto four points - a square onto a trapezoid", () => {
+    const trapezoid = [P(20, 10), P(80, 10), P(110, 90), P(-10, 90)];
+    const h = homographyFromPoints(square, trapezoid) as number[];
+    expect(h).not.toBeNull();
+    square.forEach((p, i) => {
+      expect(apply(h, p).x).toBeCloseTo(trapezoid[i].x, 6);
+      expect(apply(h, p).y).toBeCloseTo(trapezoid[i].y, 6);
+    });
+    // (In perspective: the middle of the square does not land in the middle of the four corners.)
+    expect(apply(h, P(50, 50)).y).toBeLessThan(50);
+  });
+
+  it("has no map where three of the points lie on one line", () => {
+    const line = [P(0, 0), P(50, 0), P(100, 0), P(0, 100)];
+    expect(homographyFromPoints(line, square)).toBeNull();
+    expect(homographyFromPoints(square, line)).toBeNull();
+  });
+
+  it("makes a CSS matrix3d that leaves a picture where it is for the same points, and none that would turn it inside out", () => {
+    const m = imageSliderTransform(undefined, undefined, 200, 100, true) as string;
+    expect(m.startsWith("matrix3d(")).toBe(true);
+    const numbers = m.slice(9, -1).split(",").map((v) => Math.round(Number(v) * 1e9) / 1e9 + 0);
+    expect(numbers).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    // (A small square in the middle of the picture stretched to a steep trapezoid: the corners of the picture would go behind the viewer.)
+    const own = [P(0.45, 0.45), P(0.55, 0.45), P(0.55, 0.55), P(0.45, 0.55)];
+    const steep = [P(0.49, 0.2), P(0.51, 0.2), P(0.9, 0.8), P(0.1, 0.8)];
+    expect(imageSliderTransform(own, steep, 100, 100, true)).toBeNull();
+  });
+
+  it("completes the points of a picture: three chosen ones stay when a fourth is asked for", () => {
+    const three = [P(0.1, 0.1), P(0.9, 0.1), P(0.9, 0.9)];
+    expect(imageSliderPoints(three, 4)).toEqual([...three, P(0.25, 0.75)]);
+    expect(imageSliderPoints(three, 3)).toBe(three);
+    expect(imageSliderPoints([...three, P(0.1, 0.9)], 3)).toEqual(three);
   });
 });
 

@@ -454,6 +454,7 @@ describe("what `weft validate` says about a block that is wrong", () => {
     ["imageslider", (block) => ((block.items as Fields[])[0].assetId = null), "imageslider-no-image", "warning"],
     ["imageslider", (block) => ((block.items as Fields[])[0].assetId = "gibt-es-nicht"), "asset-missing", "error"],
     ["imageslider", (block) => ((block.items as Fields[])[0].points = [{ x: 0.1, y: 0.1 }, { x: 0.5, y: 0.5 }, { x: 0.9, y: 0.9 }]), "imageslider-points-line", "warning"],
+    ["imageslider", (block) => ((block.perspective = true), ((block.items as Fields[])[0].points = [{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.1 }, { x: 0.9, y: 0.9 }, { x: 0.5, y: 0.5 }])), "imageslider-points-line", "warning"],
     ["image", (block) => (block.assetId = null), "media-empty", "warning"],
     ["image", (block) => (block.assetId = "gibt-es-nicht"), "asset-missing", "error"],
     ["image", (block) => (block.alt = " "), "image-no-alt", "info"],

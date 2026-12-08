@@ -1,7 +1,7 @@
 import { createId } from "../../id";
 import type { ImageSliderBlock } from "../../types";
 import type { BlockDescriptor, BlockProblem } from "../types";
-import { affineFromPoints, imageSliderPoints } from "./render.js";
+import { affineFromPoints, homographyFromPoints, imageSliderPoints } from "./render.js";
 
 const clip = (text: string, max: number) => {
   const plain = text.replace(/\s+/g, " ").trim();
@@ -10,7 +10,7 @@ const clip = (text: string, max: number) => {
 
 /**
  * The image slider: pictures laid over each other (see ImageSliderBlock). Its one field is a list - each picture is an item with its file, a caption
- * (the label of its slider; it has its own wording in each language) and, kept in the item but not a field of the panel, its three fixed points - which
+ * (the label of its slider; it has its own wording in each language) and, kept in the item but not a field of the panel, its fixed points (three, or four with `perspective`) - which
  * are set in a window of their own (editor: panels/ImageSliderEditor.tsx). How it looks and works is in the shared blocks/imageslider/render.js.
  */
 export const imageSliderBlock: BlockDescriptor<ImageSliderBlock> = {
@@ -19,7 +19,7 @@ export const imageSliderBlock: BlockDescriptor<ImageSliderBlock> = {
   cliName: "Bild-Slider",
   schemaDefinition: "ImageSliderBlock",
   description:
-    "Bild-Slider: zwei oder mehr Bilder (items, jedes mit optionaler Beschriftung `caption`) liegen übereinander. Das erste ist der Hintergrund; jedes weitere ist rechts abgeschnitten, und unter dem Bild gibt es für jedes einen Schieberegler (von links nach rechts), der die Kante verschiebt. Jedes Bild hat drei Fixpunkte (`points`, je `{x, y}` als Bruchteil von Breite und Höhe des Bildes, 0 bis 1): die weiteren Bilder werden so verschoben, gedreht und gestreckt, dass ihre Fixpunkte auf denen des ersten Bildes liegen (z. B. Luftbilder von verschiedenen Standorten). Nur auf Folien.",
+    "Bild-Slider: zwei oder mehr Bilder (items, jedes mit optionaler Beschriftung `caption`) liegen übereinander. Das erste ist der Hintergrund; jedes weitere ist rechts abgeschnitten, und unter dem Bild gibt es für jedes einen Schieberegler (von links nach rechts), der die Kante verschiebt. Jedes Bild hat drei Fixpunkte (`points`, je `{x, y}` als Bruchteil von Breite und Höhe des Bildes, 0 bis 1): die weiteren Bilder werden so verschoben, gedreht und gestreckt, dass ihre Fixpunkte auf denen des ersten Bildes liegen (z. B. Luftbilder von verschiedenen Standorten). Mit `perspective: true` hat jedes Bild vier Fixpunkte und wird auch perspektivisch entzerrt (für schräg aufgenommene Bilder). Nur auf Folien.",
   placement: { pageOnly: true, box: { x: 15, y: 10, width: 70, height: 80 } },
   fields: {
     items: {
@@ -61,12 +61,13 @@ export const imageSliderBlock: BlockDescriptor<ImageSliderBlock> = {
       else if (!module.assets.some((a) => a.id === item.assetId))
         problems.push({ level: "error", code: "asset-missing", message: `Ein Bild des Bild-Sliders verweist auf die Datei ${item.assetId}, die nicht in der Liste der Dateien steht.` });
     }
-    // The fixed points of each picture must not lie on one line (nothing can be laid over the background by three such points).
+    // The fixed points of each picture must not lie on one line (three of them): nothing can be laid over the background by such points.
+    const count = block.perspective ? 4 : 3;
     items.forEach((item, index) => {
       if (!item.points) return;
-      const points = imageSliderPoints(item.points);
-      if (points === item.points && !affineFromPoints(points, points))
-        problems.push({ level: "warning", code: "imageslider-points-line", message: `Die drei Fixpunkte von Bild ${index + 1} liegen auf einer Linie - das Bild kann damit nicht ausgerichtet werden.` });
+      const points = imageSliderPoints(item.points, count);
+      if (count === 4 ? !homographyFromPoints(points, points) : !affineFromPoints(points, points))
+        problems.push({ level: "warning", code: "imageslider-points-line", message: `Drei Fixpunkte von Bild ${index + 1} liegen auf einer Linie - das Bild kann damit nicht ausgerichtet werden.` });
     });
     return problems;
   },

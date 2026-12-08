@@ -697,7 +697,7 @@ export interface ImagePoint {
 
 /**
  * One picture of an image slider (ImageSliderBlock): its file, a caption (the label of its slider) and - for every picture but the first -
- * the three fixed points that say how it is laid over the first one (see ImageSliderBlock.points).
+ * the fixed points that say how it is laid over the first one (see ImageSliderBlock).
  */
 export interface ImageSliderItem {
   id: UUID;
@@ -705,20 +705,23 @@ export interface ImageSliderItem {
   assetId: UUID | null;
   /** The label of the picture's slider (and of the background, the first picture). Empty: none. Translatable (BlockTranslation.items). */
   caption: string;
-  /** Where the three fixed points lie in this picture. Absent: the points of DEFAULT_IMAGE_POINTS. */
-  points?: [ImagePoint, ImagePoint, ImagePoint];
+  /** Where the fixed points lie in this picture: three, or four where the block corrects the perspective (ImageSliderBlock.perspective; of four
+   * only the first three count without it). Absent, or a point missing: the default points of blocks/imageslider/render.js. */
+  points?: ImagePoint[];
 }
 
 /**
  * An image slider ("Bild-Slider"): two or more pictures laid over each other. The first is the background; each further one lies over it and
  * is cut off at the right - a slider under the picture (one for each further picture, one below the other) moves that edge from the left (nothing
- * of the picture is seen) to the right (all of it). Every picture has three fixed points (`points`); the pictures are stretched, shifted and turned so
- * that the fixed points of each lie on those of the first one - aerial photographs taken from different places or at a different zoom then lie
+ * of the picture is seen) to the right (all of it). Every picture has three fixed points (`points`) - four with `perspective`; the pictures are stretched,
+ * shifted and turned (with four points also tilted in perspective) so that the fixed points of each lie on those of the first one - aerial photographs taken from different places or at a different zoom then lie
  * exactly over each other. Lives on pages only; it has no events and nothing to answer.
  */
 export interface ImageSliderBlock extends BaseBlock {
   kind: "imageslider";
   items: ImageSliderItem[];
+  /** A fourth fixed point: the pictures are laid over each other with a correction of the perspective (a trapezoid, for pictures taken at a slant). */
+  perspective?: boolean;
   /** Other languages' wording: the captions by item id (BlockTranslation.items). */
   translations?: Record<string, BlockTranslation>;
 }

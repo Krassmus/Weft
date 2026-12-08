@@ -17,6 +17,7 @@ export function imageSliderProps(block: ImageSliderBlock, getObjectUrl: (id: str
         label: itemWording(block, "items", item.id, lang, defaultLang),
         points: item.points,
       })),
+    perspective: block.perspective === true,
   };
 }
 

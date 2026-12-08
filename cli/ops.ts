@@ -746,7 +746,8 @@ const HANDLERS: Record<string, Handler> = {
   },
   // An image slider: add_imageslider {page, items, x, y, width, height, effect?, name?, as}. Pictures laid over each other: the first is the background, each further one is
   // cut off at the right by a slider under the picture. `items` is a list of {file | asset, caption?, points?}; `points` are the three fixed points of the picture
-  // ([{x, y}, {x, y}, {x, y}], fractions of its width and height from the top left): every picture but the first is moved, turned and stretched so that its points
+  // ([{x, y}, {x, y}, {x, y}], fractions of its width and height from the top left; four with `perspective: true`, which also corrects the perspective): every
+  // picture but the first is moved, turned and stretched so that its points
   // lie on those of the first one. An image slider lives on slides only.
   add_imageslider(ctx, op) {
     const container = op.layout !== undefined ? { layout: op.layout } : { page: op.page };
@@ -757,16 +758,18 @@ const HANDLERS: Record<string, Handler> = {
       const item: Record<string, unknown> = { id: createId(), assetId: assetFor(ctx, spec, "image").id, caption: typeof spec.caption === "string" ? spec.caption : "" };
       if (spec.points !== undefined) {
         const points = spec.points as unknown;
+        const count = op.perspective === true ? 4 : 3;
         const ok =
           Array.isArray(points) &&
-          points.length === 3 &&
+          points.length === count &&
           points.every((p) => p && typeof p === "object" && typeof (p as { x?: unknown }).x === "number" && typeof (p as { y?: unknown }).y === "number");
-        if (!ok) fail(`"points" von Bild ${index + 1} sind drei Punkte [{"x": 0.2, "y": 0.2}, …] mit x und y zwischen 0 und 1.`);
+        if (!ok) fail(`"points" von Bild ${index + 1} sind ${count === 4 ? "vier" : "drei"} Punkte [{"x": 0.2, "y": 0.2}, …] mit x und y zwischen 0 und 1.`);
         item.points = (points as { x: number; y: number }[]).map((p) => ({ x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) }));
       }
       return item;
     });
     const set: Record<string, unknown> = { position: { x: num(op.x, 15), y: num(op.y, 10), width: num(op.width, 70), height: num(op.height, 80) }, items };
+    if (op.perspective === true) set.perspective = true;
     if (op.name !== undefined) set.name = op.name;
     if (op.effect !== undefined) set.entranceEffect = typeof op.effect === "string" ? { type: op.effect, durationMs: 450 } : op.effect;
     return HANDLERS.add_block(ctx, { op: "add_block", ...container, kind: "imageslider", set, as: op.as });

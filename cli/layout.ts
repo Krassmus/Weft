@@ -59,7 +59,7 @@ const MEASURE = `(() => {
     }
     return { bottom, right };
   };
-  for (const block of stage.querySelectorAll('.weft-block-text, .weft-block-list, .weft-block-quiz, .weft-block-cloze, .weft-block-button')) {
+  for (const block of stage.querySelectorAll('.weft-block-text, .weft-block-list, .weft-block-quiz, .weft-block-cloze, .weft-block-button, .weft-block-table')) {
     if (block.classList.contains('is-scrollable')) continue;
     const excerpt = block.innerText.replace(/\\s+/g, ' ').trim().slice(0, 48);
     // What the answer to a quiz or a gap text shows replaces its submit button: measure it shown.
@@ -129,6 +129,17 @@ export async function checkLayout(file: string, refs?: string[], options: { chro
         if (m.overflowY === 0 && m.overflowX === 0) continue;
         const where = { page: { label: page.label, id: page.id }, blockId: m.blockId };
         const name = m.excerpt ? `„${m.excerpt}${m.excerpt.length >= 48 ? "…" : ""}"` : m.kind;
+        // A table that is larger than its block scrolls: nothing is lost, but it is worth knowing.
+        if (m.kind === "table") {
+          findings.push({
+            severity: "warning",
+            code: "table-scrolls",
+            ...where,
+            message: `${inLanguage}Tabelle ${name}: sie ist ${m.overflowY > 0 ? "höher" : "breiter"} als ihr Block und muss gescrollt werden.`,
+            hint: "Wenn alles auf einen Blick zu sehen sein soll: den Block größer machen, die Schrift (fontSize) verkleinern oder die Tabelle auf zwei Folien verteilen.",
+          });
+          continue;
+        }
         if (m.overflowY > 0) {
           const needed = Math.ceil(((m.boxHeight + m.overflowY) / m.stageHeight) * 1000) / 10;
           const have = Math.round((m.boxHeight / m.stageHeight) * 1000) / 10;

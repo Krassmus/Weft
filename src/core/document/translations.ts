@@ -1,6 +1,6 @@
 import { descriptorOf, fieldsOf, itemsKeyOf, itemTextName, listFieldsOf } from "../blocks/registry";
 import type { FieldSpec } from "../blocks/types";
-import type { Block, BlockTranslation, ButtonBlock, CheckerBlock, SolutionBlock, ClozeBlock, ImageBlock, LinkBlock, GalleryBlock, MatchItem, MatchingBlock, ListBlock, QuizBlock, RevealerBlock, SortBlock, SortItem, TextBlock, WeftModule } from "../types";
+import type { Block, BlockTranslation, ButtonBlock, CheckerBlock, SolutionBlock, ClozeBlock, ImageBlock, LinkBlock, GalleryBlock, MatchItem, MatchingBlock, ListBlock, QuizBlock, RevealerBlock, SortBlock, SortItem, TableBlock, TextBlock, WeftModule } from "../types";
 
 /**
  * Per-language wording of the blocks that carry text (text, quiz, button). The block's own fields
@@ -10,7 +10,7 @@ import type { Block, BlockTranslation, ButtonBlock, CheckerBlock, SolutionBlock,
  * block's own fields.
  */
 
-type Translatable = TextBlock | ImageBlock | QuizBlock | ButtonBlock | LinkBlock | CheckerBlock | SolutionBlock | MatchingBlock | SortBlock | GalleryBlock | ListBlock | ClozeBlock;
+type Translatable = TextBlock | ImageBlock | QuizBlock | ButtonBlock | LinkBlock | CheckerBlock | SolutionBlock | MatchingBlock | SortBlock | GalleryBlock | ListBlock | ClozeBlock | TableBlock;
 type Translations = Record<string, BlockTranslation> | undefined;
 
 export function defaultLanguageOf(languages: readonly string[]): string | null {
@@ -24,7 +24,7 @@ export function effectiveLanguage(languages: readonly string[], wanted: string |
   return defaultLanguageOf(languages);
 }
 
-function isOwnWording(language: string | null, defaultLanguage: string | null): boolean {
+export function isOwnWording(language: string | null, defaultLanguage: string | null): boolean {
   return language === null || language === defaultLanguage;
 }
 
@@ -256,9 +256,10 @@ export function isTranslated(block: Translatable, language: string | null, defau
     const textsThere = translatableFields(block).every(
       ({ name, key, formatted }) => (own[name] ?? "").trim() === "" || translation?.[key] !== undefined || (!!formatted && translation?.html !== undefined),
     );
-    // (And the first item of every list: the others are translated with it, as with a list or a matching.)
+    // (And the first item with words of every list that has words: the others are translated with it, as with a list or a matching.)
     const itemsThere = listFieldsOf(block).every(([name, spec]) => {
-      const first = listItems(block, name)[0];
+      const textName = itemTextName(spec);
+      const first = textName ? listItems(block, name).find((item) => String(item[textName] ?? "").trim() !== "") : undefined;
       return !first || translation?.[itemsKeyOf(spec)]?.[first.id] !== undefined;
     });
     return textsThere && itemsThere;

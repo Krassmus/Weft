@@ -155,6 +155,7 @@ const BLOCK_KIND_LABELS: Record<Block["kind"], string> = {
   get arrow() { return tr("ui.arrow"); },
   get files() { return tr("ui.files"); },
   get list() { return tr("ui.list"); },
+  get table() { return tr("ui.table"); },
   get placeholder() { return tr("ui.text_placeholder"); },
   get script() { return tr("ui.script_block"); },
 };

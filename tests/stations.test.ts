@@ -409,6 +409,7 @@ describe("what is known about each kind", () => {
     language: { pageOnly: false, task: false, translatable: [], lists: [] },
     text: { pageOnly: false, task: false, translatable: ["html"], lists: [] },
     list: { pageOnly: false, task: false, translatable: [], lists: ["items"] },
+    table: { pageOnly: false, task: false, translatable: [], lists: ["cells", "columns", "rows"] },
     cloze: { pageOnly: true, task: true, translatable: ["html"], lists: [] },
     matching: { pageOnly: true, task: true, translatable: [], lists: ["sources", "targets"] },
     sort: { pageOnly: true, task: true, translatable: ["endLabel", "startLabel"], lists: ["items"] },

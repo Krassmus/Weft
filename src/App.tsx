@@ -20,6 +20,7 @@ import "./core/blocks/checker/render.css";
 import "./core/blocks/button/render.css";
 import "./core/blocks/text/render.css";
 import "./core/blocks/list/render.css";
+import "./core/blocks/table/render.css";
 import "./core/blocks/cloze/render.css";
 import "./core/blocks/revealer/render.css";
 import "./core/blocks/matching/render.css";

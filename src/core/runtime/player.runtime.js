@@ -1833,7 +1833,7 @@
   // may only be left by its own buttons can't be tapped through either.
   var TAP_INTERACTIVE =
     "a, button, input, select, textarea, label, summary, video, audio, iframe, [contenteditable], [role='button']," +
-    ".weft-block-quiz, .weft-block-matching, .weft-block-sort, .weft-block-gallery, .weft-block-imageslider, .weft-matching-lightbox, .weft-block-revealer, .weft-files, .weft-block-language, .weft-block-iframe, .weft-debug";
+    ".weft-block-quiz, .weft-block-matching, .weft-block-sort, .weft-block-gallery, .weft-block-imageslider, .weft-matching-lightbox, .weft-block-revealer, .weft-table-scroll.is-scrolling, .weft-files, .weft-block-language, .weft-block-iframe, .weft-debug";
   var lastTapAdvanceAt = 0;
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || module.keyboardNavigationEnabled === false) return;
@@ -2537,6 +2537,24 @@
         listInstance.update(listProps());
       });
       wrap.weftListItems = listInstance.rows;
+    } else if (block.kind === "table") {
+      var tableProps = function () {
+        return {
+          columns: block.columns,
+          rows: block.rows,
+          cells: block.cells.map(function (cell) {
+            return Object.assign({}, cell, { html: listItemHtml(block, cell) });
+          }),
+          tableStyle: block.tableStyle,
+          headerRow: !!block.headerRow,
+          headerColumn: !!block.headerColumn,
+          fontSize: block.fontSize,
+        };
+      };
+      var tableInstance = renderTable(wrap, tableProps(), { mode: "play", applyVariables: applyVariablesToNode });
+      languageRefreshers.push(function () {
+        tableInstance.update(tableProps());
+      });
     } else if (block.kind === "language") {
       languageSwitches.push(renderLanguage(wrap, languageProps(), { mode: "play", text: uiString, setLanguage: setLanguage }));
     } else if (block.kind === "code") {

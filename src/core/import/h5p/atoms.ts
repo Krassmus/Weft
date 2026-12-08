@@ -4,6 +4,7 @@ import { safeLinkUrl } from "../../document/linkUrl";
 import { box, round } from "./builder";
 import type { Box, Builder, Draft } from "./builder";
 import { escapeHtml, hexColor, lineHtml, plain, richHtml, richParts } from "./html";
+import { gridOfHtmlTable, headersOfHtmlTable, tableOfGrid } from "../../document/table";
 import { list, nodeOf, num, obj, str, typeName } from "./package";
 import type { H5pNode, Params } from "./package";
 
@@ -74,6 +75,41 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 // ---- simple things --------------------------------------------------------------------------------------------------------------------------
 
 /** A text; a long one comes as several atoms that can go onto several pages. */
+/** A table of a rich text (as richParts writes it) as a table block, still without its place; null where there is none to be made. */
+export function tableBlockOf(html: string, size: number) {
+  const grid = gridOfHtmlTable(html);
+  if (!grid) return null;
+  const { columns, rows, cells } = tableOfGrid(grid);
+  return { kind: "table" as const, columns, rows, cells, tableStyle: "grid" as const, ...headersOfHtmlTable(html), fontSize: size };
+}
+
+/** The table of a rich text that is nothing else; null for any other text. */
+export function onlyTable(source: string, size: number) {
+  const parts = richParts(source, { size });
+  return parts.length === 1 && parts[0].startsWith("<table") ? tableBlockOf(parts[0], size) : null;
+}
+
+function tableAtom(b: Builder, table: NonNullable<ReturnType<typeof tableBlockOf>>, size: number, title?: string): Atom {
+  const total = table.columns.reduce((sum, column) => sum + column.width, 0);
+  return {
+    title,
+    // About as high as its rows; a table that wants more than a page scrolls.
+    height: (width) =>
+      Math.min(
+        70,
+        table.rows.reduce((sum, row) => {
+          const inRow = table.cells.filter((cell) => cell.row === row.id);
+          const lines = inRow.map((cell) => {
+            const share = (table.columns.find((column) => column.id === cell.column)?.width ?? 1) / total;
+            return b.textHeight(`<p>${cell.html || "&nbsp;"}</p>`, Math.max(4, width * share - 1.2 * size), size);
+          });
+          return sum + Math.max(b.vertical(1.3 * size), ...lines) + b.vertical(0.8 * size);
+        }, 1),
+      ),
+    place: (page, at) => void page.add({ ...table, position: at }),
+  };
+}
+
 export function textAtoms(b: Builder, source: string, size: number, title = "", color?: string): Atom[] {
   const parts = richParts(source, { size, color });
   const atoms: Atom[] = [];
@@ -90,6 +126,13 @@ export function textAtoms(b: Builder, source: string, size: number, title = "", 
     chunk = [];
   };
   for (const part of parts) {
+    // A table is a block of its own.
+    const table = part.startsWith("<table") ? tableBlockOf(part, size) : null;
+    if (table) {
+      push();
+      atoms.push(tableAtom(b, table, size, atoms.length === 0 ? title : undefined));
+      continue;
+    }
     if (chunk.length > 0 && b.textHeight([...chunk, part].join(""), 88, size) > room) push();
     chunk.push(part);
   }

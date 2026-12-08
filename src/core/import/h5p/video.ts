@@ -1,7 +1,7 @@
 import { createId } from "../../id";
 import { SHOWN_BY_TIME_MARK_EFFECT, blockEffectNodeId, videoResumeNodeId, videoStopNodeId } from "../../document/pageTimeline";
 import type { VideoBlock, VideoStopPoint } from "../../types";
-import { atoms, realTitle, videoAtom, videoSource } from "./atoms";
+import { atoms, realTitle, videoAtom, videoSource, onlyTable } from "./atoms";
 import type { Atom } from "./atoms";
 import { box, round } from "./builder";
 import type { Builder, Draft } from "./builder";
@@ -105,6 +105,12 @@ function shown(b: Builder, page: Draft, node: H5pNode, entry: Params): string[] 
     // (Sizes are in em of a text of 16px on a video 640 wide.)
     const width = Math.min(100 - x, num(entry.width, 10) * 2.5);
     b.image(page, box(x, y, width, Math.min(100 - y, b.vertical(num(entry.height, 10) * 2.5))), asset, plain(str(node.params.alt)), "top");
+  } else if (type === "Table" && onlyTable(text, 1.6)) {
+    // (On a video a table needs something light behind it.)
+    const width = Math.min(100 - x, Math.max(30, num(entry.width, 10) * 2.5));
+    const height = Math.min(100 - y, Math.max(14, b.vertical(num(entry.height, 10) * 2.5)));
+    b.rectangle(page, box(x, y, width, height), "#ffffff", 0.92, 1);
+    page.add({ ...onlyTable(text, 1.6)!, position: box(x + 0.6, y + 0.6, width - 1.2, height - 1.2) });
   } else if (plain(text)) {
     const width = Math.min(100 - x, Math.max(18, num(entry.width, 10) * 2.5));
     const html = richHtml(text, { size: 1.8 });

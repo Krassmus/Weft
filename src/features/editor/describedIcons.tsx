@@ -3,6 +3,12 @@ import type { Block } from "../../core/types";
 
 /** The icons (24 by 24, drawn with lines - see BlockKindIcon) of the kinds of block that describe themselves (core/blocks), which have no entry in BlockKindIcon's own table. */
 export const DESCRIBED_ICONS: Partial<Record<Block["kind"], ReactNode>> = {
+  table: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="1.8" />
+      <path d="M3 9.5h18M3 14.5h18M10 9.5V20" />
+    </>
+  ),
   solution: (
     <>
       <rect x="3" y="5" width="18" height="8" rx="1.8" />

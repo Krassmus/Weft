@@ -3443,6 +3443,9 @@
           "$ref": "#/definitions/ListBlock"
         },
         {
+          "$ref": "#/definitions/TableBlock"
+        },
+        {
           "$ref": "#/definitions/LanguageBlock"
         },
         {
@@ -3486,6 +3489,187 @@
         }
       ],
       "description": "Blocks a Layout may contain. Quiz (or any future graded/interactive block) is deliberately excluded here: a Layout is a page template, and templates must not carry graded state. A navigation button (or a shape, which carries no state at all) has nothing graded to exclude, so\n- unlike Quiz - both are allowed in a Layout, letting an author bake e.g. one consistent background shape or \"Weiter\" button into every slide of that layout."
+    },
+    "TableBlock": {
+      "additionalProperties": false,
+      "description": "A table. Its rows are as high as their words need; what is higher or wider than the block scrolls (the header row stays at the top). Kept as three lists - columns, rows, cells - see document/table.ts.",
+      "properties": {
+        "actionEffects": {
+          "description": "What the block does between its Aufbau and its Abbau (see ActionEffect) - in the order they were made; when they happen is a matter of the page's graph. Absent: none (a module saved before they existed).",
+          "items": {
+            "$ref": "#/definitions/ActionEffect"
+          },
+          "type": "array"
+        },
+        "cells": {
+          "items": {
+            "$ref": "#/definitions/TableCell"
+          },
+          "type": "array"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/definitions/TableColumn"
+          },
+          "type": "array"
+        },
+        "entranceEffect": {
+          "$ref": "#/definitions/BlockEffect",
+          "description": "How this block appears - defaults to \"off\" (see BlockEffectType's own doc comment): just there from the moment the slide is, i.e. exactly how every block behaved before this field existed."
+        },
+        "exitEffect": {
+          "$ref": "#/definitions/BlockEffect",
+          "description": "How this block disappears *before* the slide itself does - defaults to \"off\": never happens at all, i.e. exactly how every block behaved before this field existed - it simply stays until the slide changes."
+        },
+        "fontSize": {
+          "description": "The size of the words in cqw; absent: the slide's.",
+          "type": "number"
+        },
+        "headerColumn": {
+          "description": "The first column is the header (of the rows).",
+          "type": "boolean"
+        },
+        "headerRow": {
+          "description": "The first row is the header (of the columns).",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/definitions/UUID"
+        },
+        "kind": {
+          "const": "table",
+          "type": "string"
+        },
+        "name": {
+          "description": "What the author calls this block (optional): shown instead of its kind in the event graph, in the list of a page's elements and in what `weft inspect` says, and a way for tools to refer to it. Never shown to learners.",
+          "type": "string"
+        },
+        "order": {
+          "$ref": "#/definitions/OrderKey",
+          "description": "Stacking order among the blocks of its page/layout (later = on top) - see ordering.ts."
+        },
+        "position": {
+          "$ref": "#/definitions/BlockPosition"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/definitions/TableRow"
+          },
+          "type": "array"
+        },
+        "tableStyle": {
+          "$ref": "#/definitions/TableStyle"
+        },
+        "translations": {
+          "additionalProperties": {
+            "$ref": "#/definitions/BlockTranslation"
+          },
+          "description": "Other languages' wording, by locale: `items` by cell id - see BlockTranslation.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "cells",
+        "columns",
+        "entranceEffect",
+        "exitEffect",
+        "headerColumn",
+        "headerRow",
+        "id",
+        "kind",
+        "order",
+        "position",
+        "rows",
+        "tableStyle"
+      ],
+      "type": "object"
+    },
+    "TableCell": {
+      "additionalProperties": false,
+      "description": "The cell of one place of a table: it says the row and the column it stands in.",
+      "properties": {
+        "colSpan": {
+          "description": "A merged cell: how many columns / rows it reaches over (absent: one). The places it covers keep their (empty) cells.",
+          "type": "number"
+        },
+        "column": {
+          "$ref": "#/definitions/UUID",
+          "description": "The id of its TableColumn."
+        },
+        "fill": {
+          "description": "The highlight behind it as \"#rrggbb\"; the words are black or white on it, whichever stands out more. Absent: none.",
+          "type": "string"
+        },
+        "html": {
+          "description": "Formatted words.",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/definitions/UUID"
+        },
+        "row": {
+          "$ref": "#/definitions/UUID",
+          "description": "The id of its TableRow."
+        },
+        "rowSpan": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "row",
+        "column",
+        "html"
+      ],
+      "type": "object"
+    },
+    "TableColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "align": {
+          "description": "How the words of its cells stand.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/definitions/UUID"
+        },
+        "width": {
+          "description": "How wide it is compared with the others (the table fills the block's width).",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "width",
+        "align"
+      ],
+      "type": "object"
+    },
+    "TableRow": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/UUID"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "TableStyle": {
+      "description": "How a table is drawn: lines between the rows, a full grid, or every other row tinted.",
+      "enum": [
+        "lines",
+        "grid",
+        "stripes"
+      ],
+      "type": "string"
     },
     "TexBlock": {
       "additionalProperties": false,

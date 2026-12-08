@@ -33,7 +33,9 @@ import type {
 import { isMediaBlock } from "../types";
 import { insertOrdered, moveOrdered, moveOrderedRun, orderedIdRecord, orderedKeys, orderedValues } from "./ordering";
 import { findChain, reorderedLinks } from "../eventGraph/chains";
-import { assignPatch, plain, removeWhere } from "./plain";
+import { assignPatch, plain, reconcileById, removeWhere } from "./plain";
+import { tableOfGrid } from "./table";
+import type { Grid } from "./table";
 import { applyPlaceholderStyle, plainParagraphs } from "./placeholders";
 import { isBuiltInLicense } from "../license/licenses";
 import { branchPageIds, sequenceOf } from "./sequence";
@@ -696,6 +698,41 @@ export function pasteTextBlockInto(container: BlockContainerRef, html: string): 
   return block.id;
 }
 
+/** Pastes the cells of a spreadsheet (see clipboardGrid in table.ts) as a new table, in the middle of the slide and about as high as its rows. */
+export function pasteTableBlockInto(container: BlockContainerRef, grid: Grid): string {
+  const block = defaultBlockFor("table") as NewBlock & { kind: "table" };
+  Object.assign(block, tableOfGrid(grid));
+  const height = Math.min(80, Math.max(12, block.rows.length * 6.5 + 1));
+  block.position = { ...block.position, x: 10, y: 50 - height / 2, width: 80, height };
+  edit("Tabelle einfügen", (m) => {
+    if (container.kind === "page") {
+      const page = m.pages[container.pageId];
+      if (!page) return;
+      insertOrdered(page.blocks, block.id, block);
+      syncPageTimelineEvents(page);
+    } else {
+      const layout = m.layouts[container.layoutId];
+      if (layout) insertOrdered(layout.blocks, block.id, block as NewStaticBlock);
+    }
+  });
+  return block.id;
+}
+
+/** assignPatch for a block: the lists of a table are changed item by item (see reconcileById). */
+function assignBlockPatch(block: Block, patch: Partial<Block>): void {
+  if (block.kind !== "table") {
+    assignPatch(block, patch);
+    return;
+  }
+  const rest = { ...patch } as Record<string, unknown>;
+  for (const name of ["columns", "rows", "cells"] as const) {
+    if (!rest[name]) continue;
+    reconcileById(block[name] as { id: string }[], rest[name] as { id: string }[]);
+    delete rest[name];
+  }
+  assignPatch(block, rest);
+}
+
 export function updateBlock(pageId: string, blockId: string, patch: Partial<Block>) {
   edit("Block bearbeiten", (m) => {
     const page = m.pages[pageId];
@@ -705,7 +742,7 @@ export function updateBlock(pageId: string, blockId: string, patch: Partial<Bloc
     const hadExit = block.exitEffect.type !== "off";
     const hadButtonAction = block.kind === "button" ? block.action : null;
     const hadListItems = block.kind === "list" && isListPerItem(block) ? new Set(block.items.map((item) => item.id)) : null;
-    assignPatch(block, patch);
+    assignBlockPatch(block, patch);
     // A button turned into one that "goes on" gets its trigger to "Nächste Folie" (see ensureButtonTrigger).
     if (page && block.kind === "button" && block.action === "event" && hadButtonAction !== "event") ensureButtonTrigger(page, blockId);
     // An effect that has just been chosen gets its place in the chain of Weiter (see ensureEffectTriggers).
@@ -1566,7 +1603,7 @@ export function updateLayoutBlock(layoutId: string, blockId: string, patch: Part
     const block = m.layouts[layoutId]?.blocks[blockId];
     if (!block) return;
     const oldHtml = block.kind === "placeholder" ? block.html : "";
-    assignPatch(block, patch);
+    assignBlockPatch(block, patch);
     if (block.kind !== "placeholder") return;
     for (const text of textsOfPlaceholder(m, layoutId, blockId)) {
       if (text.kind !== "text") continue;

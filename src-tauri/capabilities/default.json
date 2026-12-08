@@ -17,6 +17,7 @@
     "core:window:allow-is-fullscreen",
     "core:window:allow-set-title",
     "clipboard-manager:allow-read-image",
+    "clipboard-manager:allow-read-text",
     {
       "identifier": "fs:allow-read-file",
       "allow": [{ "path": "$HOME/**" }, { "path": "$APPCACHE/**" }, { "path": "$DOCUMENT/**" }, { "path": "$TEMP/**" }, { "path": "$APPDATA/**" }]

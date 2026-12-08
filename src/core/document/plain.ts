@@ -30,3 +30,26 @@ export function removeWhere<T>(list: T[], predicate: (item: T) => boolean): void
     if (predicate(list[i])) list.splice(i, 1);
   }
 }
+
+/**
+ * A list of things with ids in a document made what `next` says - item by item and field by field, not as a whole new list: what somebody else changes
+ * in another item at the same time stays (a table's cells).
+ */
+export function reconcileById<T extends { id: string }>(target: T[], next: T[]): void {
+  const wanted = new Set(next.map((item) => item.id));
+  removeWhere(target, (item) => !wanted.has(item.id));
+  next.forEach((item, index) => {
+    if (target[index]?.id !== item.id) {
+      const from = target.findIndex((existing, i) => i > index && existing.id === item.id);
+      if (from >= 0) target.splice(from, 1);
+      target.splice(index, 0, plain(item));
+      return;
+    }
+    const existing = target[index] as unknown as Record<string, unknown>;
+    const record = item as unknown as Record<string, unknown>;
+    for (const key of Object.keys(existing)) if (record[key] === undefined) delete existing[key];
+    for (const [key, value] of Object.entries(record)) {
+      if (value !== undefined && JSON.stringify(existing[key]) !== JSON.stringify(value)) existing[key] = plain(value);
+    }
+  });
+}

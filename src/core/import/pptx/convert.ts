@@ -21,6 +21,10 @@ import type {
   WeftModule,
 } from "../../types";
 import { orderedRecord, orderedRecordBy } from "../../document/ordering";
+import { tableOfGrid } from "../../document/table";
+import type { Grid } from "../../document/table";
+import { tableInk } from "../../blocks/table/render.js";
+import { escapeHtml } from "../h5p/html";
 import { sequenceKey } from "../../document/sequence";
 import { defaultEntranceEffect, defaultExitEffect } from "../../document/blockEffects";
 import { createDefaultPageTimeline, syncPageTimelineEvents } from "../../document/pageTimeline";
@@ -35,7 +39,7 @@ import type { Box, OutlinePath, Transform } from "./geometry";
 import { moveRepeatedIntoLayouts } from "./repeated";
 import { AUDIO_TYPES, IMAGE_TYPES, VIDEO_TYPES, dataUrl, extensionOf, imageSize } from "../media";
 import type { ImportedAsset } from "../media";
-import { PICTURE_BULLET, estimateText, fontFor, hasWords, lineHeightOf, listStyleLevel, mergeParagraphStyles, paragraphSize, paragraphsHtml, plainText, readParagraphs, round, runHtml, spacingBefore } from "./text";
+import { PICTURE_BULLET, estimateText, fontFor, hasWords, lineHeightOf, listStyleLevel, mergeParagraphStyles, numberLabel, paragraphSize, paragraphsHtml, plainText, readParagraphs, round, runHtml, sizeOf, spacingBefore } from "./text";
 import type { HtmlOptions, Paragraph, ParagraphStyle, TextContext } from "./text";
 import { at, child, childrenNamed, descendants, numberAttr, parseXml } from "./xml";
 import type { XmlNode } from "./xml";
@@ -1027,7 +1031,7 @@ class Importer {
     const data = at(node, "graphic/graphicData");
     const table = child(data, "tbl");
     if (table) {
-      scope.canvas.grouped(() => this.table(scope, table, box));
+      this.table(scope, table, box);
       return;
     }
     const uri = data?.attrs.uri ?? "";
@@ -1066,69 +1070,122 @@ class Importer {
     const properties = child(table, "tblPr");
     const columns = childrenNamed(child(table, "tblGrid"), "gridCol").map((c) => numberAttr(c, "w") ?? 0);
     const rows = childrenNamed(table, "tr");
+    if (columns.length === 0 || rows.length === 0) return;
     const total = columns.reduce((a, b) => a + b, 0) || box.w || 1;
-    const scale = box.w / total;
+    const widths = columns.map((w) => (w * box.w) / total);
     const styled = !!child(properties, "tableStyleId");
+    const firstRow = properties?.attrs.firstRow === "1";
     const accent: Color = readColor({ name: "schemeClr", attrs: { val: "accent1" }, children: [], text: "" }, scope.scheme) ?? { hex: "#4472c4", alpha: 1 };
     const tint = (amount: number): Color => ({ hex: readColor({ name: "srgbClr", attrs: { val: accent.hex.slice(1) }, text: "", children: [{ name: "tint", attrs: { val: String(amount) }, children: [], text: "" }] }, scope.scheme)!.hex, alpha: 1 });
     const white: Color = { hex: "#ffffff", alpha: 1 };
     const context = this.textContext(scope);
+    const options = this.htmlOptions(1, 0);
 
-    const cells = rows.map((row, r) =>
+    const read = rows.map((row, r) =>
       childrenNamed(row, "tc").map((cell) => {
-        const header = styled && r === 0 && properties?.attrs.firstRow === "1";
+        const header = styled && r === 0 && firstRow;
         const inherited = (level: number): ParagraphStyle => {
           const base = this.inheritedStyle(scope, undefined, [{ name: "", attrs: {}, children: [], text: "" }], undefined)(level);
           return header ? mergeParagraphStyles(base, { run: { bold: true, color: white } }) : base;
         };
-        return { node: cell, header, paragraphs: readParagraphs(child(cell, "txBody"), inherited, context) };
+        let paragraphs = readParagraphs(child(cell, "txBody"), inherited, context);
+        while (paragraphs.length > 0 && !hasWords(paragraphs[paragraphs.length - 1])) paragraphs = paragraphs.slice(0, -1);
+        const covered = cell.attrs.hMerge === "1" || cell.attrs.vMerge === "1";
+        return { node: cell, covered, paragraphs };
       }),
     );
 
-    const options = this.htmlOptions(1, 0);
-    const widths = columns.map((w) => w * scale);
-    // A row is as high as the file says, or as its fullest cell needs.
-    const heights = rows.map((row, r) => {
-      let height = numberAttr(row, "h") ?? 0;
-      cells[r].forEach((cell, c) => {
-        if (cell.node.attrs.hMerge === "1" || cell.node.attrs.vMerge === "1" || (numberAttr(cell.node, "rowSpan") ?? 1) > 1) return;
-        const width = widths.slice(c, c + (numberAttr(cell.node, "gridSpan") ?? 1)).reduce((a, b) => a + b, 0);
-        const needed = (estimateText(cell.paragraphs.filter(hasWords), this.cqw(width - 182880), options).height / 100) * this.slideW + 91440;
-        if (cell.paragraphs.some(hasWords)) height = Math.max(height, needed);
-      });
-      return height;
+    // The table has one size of type: what most of its letters have. (Words of another size say so themselves.)
+    const letters = new Map<number, number>();
+    for (const cell of read.flat()) {
+      for (const run of cell.paragraphs.flatMap((p) => p.runs)) {
+        if (!run.breakLine) letters.set(sizeOf(run.style, options), (letters.get(sizeOf(run.style, options)) ?? 0) + run.text.length);
+      }
+    }
+    const size = [...letters].sort((a, b) => b[1] - a[1])[0]?.[0] ?? sizeOf({}, options);
+
+    const alignOf = (paragraph: Paragraph) => (paragraph.style.align === "ctr" ? "center" : paragraph.style.align === "r" ? "right" : "left");
+    const aligns = columns.map((_, c) => {
+      const found = read.flatMap((cells) => (cells[c] && !cells[c].covered ? cells[c].paragraphs.filter(hasWords).map(alignOf) : []));
+      return (["left", "center", "right"] as const).reduce((best, align) => (found.filter((a) => a === align).length > found.filter((a) => a === best).length ? align : best));
     });
 
-    const left = box.cx - box.w / 2;
-    let top = box.cy - box.h / 2;
-    rows.forEach((_, r) => {
-      let x = left;
-      cells[r].forEach((cell, c) => {
-        const cellX = x;
-        x += widths[c] ?? 0;
-        if (cell.node.attrs.hMerge === "1" || cell.node.attrs.vMerge === "1") return;
-        const width = widths.slice(c, c + (numberAttr(cell.node, "gridSpan") ?? 1)).reduce((a, b) => a + b, 0);
-        const height = heights.slice(r, r + (numberAttr(cell.node, "rowSpan") ?? 1)).reduce((a, b) => a + b, 0);
-        const cellBox: Box = { cx: cellX + width / 2, cy: top + height / 2, w: width, h: height, rot: 0, flipH: false, flipV: false };
-        const tcPr = child(cell.node, "tcPr");
-        let fill = readFill(tcPr, scope.scheme);
-        if (!fill && styled) {
-          const banded = properties?.attrs.bandRow === "1";
-          const odd = (r - (properties?.attrs.firstRow === "1" ? 1 : 0)) % 2 === 0;
-          fill = { type: "solid", color: cell.header ? accent : tint(banded && odd ? 40000 : 20000) };
+    const fillOf = (cell: XmlNode, r: number): string | undefined => {
+      let fill = readFill(child(cell, "tcPr"), scope.scheme);
+      if (!fill && styled) {
+        const banded = properties?.attrs.bandRow === "1";
+        const odd = (r - (firstRow ? 1 : 0)) % 2 === 0;
+        fill = { type: "solid", color: r === 0 && firstRow ? accent : tint(banded && odd ? 40000 : 20000) };
+      }
+      if (fill?.type === "solid") return fill.color.alpha >= 0.5 ? fill.color.hex : undefined;
+      return fill?.type === "gradient" ? fill.stops[0]?.color.hex : undefined;
+    };
+
+    const grid: Grid = read.map((cells, r) =>
+      columns.map((_, c) => {
+        const cell = cells[c];
+        if (!cell) return { html: "" };
+        if (cell.covered) return null;
+        const fill = fillOf(cell.node, r);
+        const ink = tableInk(fill);
+        const header = r === 0 && firstRow;
+        let number = 0;
+        let html = "";
+        let inline = false;
+        for (const paragraph of cell.paragraphs) {
+          const bullet = hasWords(paragraph) ? paragraph.style.bullet : undefined;
+          const mark = bullet?.kind === "number" ? `${numberLabel(bullet.type, bullet.start + number++)} ` : bullet?.kind === "char" ? `${bullet.char} ` : bullet?.kind === "picture" ? "• " : "";
+          const words = paragraph.runs
+            .map((run) => {
+              // (What the table does by itself is not written into the words: the colour that stands out on the cell, a header's bold.)
+              const style = { ...run.style };
+              if (ink && style.color && style.color.alpha >= 0.999 && style.color.hex.toLowerCase() === ink) delete style.color;
+              if (header) style.bold = false;
+              return runHtml({ ...run, style }, size, options);
+            })
+            .join("");
+          const align = alignOf(paragraph);
+          if (align !== aligns[c] && hasWords(paragraph)) {
+            html += `<div style="text-align:${align}">${escapeHtml(mark)}${words}</div>`;
+            inline = false;
+          } else {
+            html += `${inline ? "<br>" : ""}${escapeHtml(mark)}${words}`;
+            inline = true;
+          }
         }
-        const edge = ["lnT", "lnL", "lnB", "lnR"].map((name) => child(tcPr, name)).find((ln) => child(ln, "solidFill"));
-        const edgeColor = readColor(child(edge, "solidFill"), scope.scheme);
-        const line: Line | null =
-          edgeColor && edge
-            ? { color: edgeColor, width: numberAttr(edge, "w") ?? 12700, style: "solid", startHead: false, endHead: false }
-            : { color: styled ? white : { hex: "#8b93a7", alpha: 1 }, width: 12700, style: "solid", startHead: false, endHead: false };
-        scope.canvas.add(this.rectangle(cellBox, fill ?? { type: "none" }, line));
-        const attrs: Record<string, string> = { lIns: tcPr?.attrs.marL ?? "91440", rIns: tcPr?.attrs.marR ?? "91440", tIns: tcPr?.attrs.marT ?? "45720", bIns: tcPr?.attrs.marB ?? "45720" };
-        if (tcPr?.attrs.anchor) attrs.anchor = tcPr.attrs.anchor;
-        this.addText(scope, cellBox, cell.paragraphs, [{ name: "bodyPr", attrs, children: [], text: "" }]);
+        const colSpan = numberAttr(cell.node, "gridSpan") ?? 1;
+        const rowSpan = numberAttr(cell.node, "rowSpan") ?? 1;
+        return { html, ...(colSpan > 1 ? { colSpan } : {}), ...(rowSpan > 1 ? { rowSpan } : {}), ...(fill ? { fill } : {}) };
+      }),
+    );
+
+    // A row is as high as the file says, or as its fullest cell needs in Weft (its lines are a little further apart, and a cell has room around it).
+    const heights = rows.map((row, r) => {
+      let height = this.cqw(numberAttr(row, "h") ?? 0);
+      read[r].forEach((cell, c) => {
+        if (cell.covered || (numberAttr(cell.node, "rowSpan") ?? 1) > 1 || !cell.paragraphs.some(hasWords)) return;
+        const width = this.cqw(widths.slice(c, c + (numberAttr(cell.node, "gridSpan") ?? 1)).reduce((a, b) => a + b, 0)) - 1.2 * size;
+        height = Math.max(height, estimateText(cell.paragraphs.filter(hasWords), width, options).height * 1.1 + 0.8 * size);
       });
-      top += heights[r];
+      return Math.max(height, 2.1 * size);
+    });
+
+    const data = tableOfGrid(grid, widths.map((w) => this.cqw(w)));
+    scope.canvas.add({
+      kind: "table",
+      position: {
+        x: round(((box.cx - box.w / 2) / this.slideW) * 100),
+        y: round(((box.cy - box.h / 2) / this.slideH) * 100),
+        width: round((box.w / this.slideW) * 100),
+        height: round(heights.reduce((a, b) => a + b, 0) * this.aspect * 1.04),
+      },
+      columns: data.columns.map((column, c) => ({ ...column, align: aligns[c] ?? "left" })),
+      rows: data.rows,
+      cells: data.cells,
+      tableStyle: "grid",
+      headerRow: firstRow,
+      headerColumn: properties?.attrs.firstCol === "1",
+      fontSize: round(size, 2),
     });
   }
 

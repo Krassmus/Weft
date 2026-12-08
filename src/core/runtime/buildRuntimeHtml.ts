@@ -28,6 +28,8 @@ import textRenderSource from "../blocks/text/render.js?raw";
 import textCss from "../blocks/text/render.css?raw";
 import listRenderSource from "../blocks/list/render.js?raw";
 import listCss from "../blocks/list/render.css?raw";
+import tableRenderSource from "../blocks/table/render.js?raw";
+import tableCss from "../blocks/table/render.css?raw";
 import clozeRenderSource from "../blocks/cloze/render.js?raw";
 import clozeCss from "../blocks/cloze/render.css?raw";
 import quizRenderSource from "../blocks/quiz/render.js?raw";
@@ -135,6 +137,7 @@ ${licenseHead(module)}
 <style>${buttonCss}</style>
 <style>${textCss}</style>
 <style>${listCss}</style>
+<style>${tableCss}</style>
 <style>${clozeCss}</style>
 <style>${revealerCss}</style>
 <style>${matchingCss}</style>
@@ -177,6 +180,7 @@ ${codeThemeIds.size > 0 ? `<style>${buildCodeThemeCss(codeThemeIds)}</style>\n` 
 <script>${buttonRenderSource.replace(/^export /gm, "")}</script>
 <script>${textRenderSource.replace(/^export /gm, "")}</script>
 <script>${listRenderSource.replace(/^export /gm, "")}</script>
+<script>${tableRenderSource.replace(/^export /gm, "")}</script>
 <script>${clozeRenderSource.replace(/^export /gm, "")}</script>
 <script>${quizRenderSource.replace(/^export /gm, "")}</script>
 <script>${revealerRenderSource.replace(/^export /gm, "")}</script>

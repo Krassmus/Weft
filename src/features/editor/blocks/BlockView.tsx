@@ -39,7 +39,7 @@ import { hasBackdropBlur, shapeBackdropCss } from "../../../core/document/backdr
 import { useDocumentStore } from "../../../core/document/store";
 import { createId } from "../../../core/id";
 import { confirmDestructive } from "../../../core/io/fileIO";
-import type { ArrowPoint, Block, BlockPosition, ClozeBlock, ImageMask, ListBlock, QuizBlock } from "../../../core/types";
+import type { ArrowPoint, Block, BlockPosition, ClozeBlock, ImageMask, ListBlock, QuizBlock, TableBlock } from "../../../core/types";
 import { ListMarkerView } from "./ListMarkerView";
 import { caretAt, caretOnLine, caretX, fitListMarkers, focusItem, textLength } from "./listCaret";
 import { ContextMenu, isContextMenuKey, useContextMenu } from "../ContextMenu";
@@ -75,6 +75,7 @@ import {
   snapResize,
   unrotateDelta,
 } from "./resizeMath";
+import { TableCanvas } from "./TableCanvas";
 import { tr } from "../../../core/i18n/tr";
 import { BlockKindIcon } from "../BlockKindIcon";
 import { ScriptHexagon } from "./ScriptHexagon";
@@ -293,6 +294,7 @@ export function BlockView({
     block.kind === "cloze" ||
     block.kind === "quiz" ||
     block.kind === "list" ||
+    block.kind === "table" ||
     block.kind === "code";
   const isFreelyMovableBlock = (isTextLike && !editing) || !!viewOf(block.kind)?.freelyMovable || block.kind === "matching" || block.kind === "sort" || block.kind === "script" || block.kind === "tex" || block.kind === "image" || block.kind === "video" || block.kind === "audio" || block.kind === "shape" || block.kind === "arrow" || block.kind === "files" || block.kind === "revealer" || block.kind === "progress";
   // Only an image, video or revealer (an icon) has a "natural" width/height ratio worth protecting from a stretch -
@@ -948,6 +950,8 @@ function BlockContent({
       return <ClozeBlockCanvas block={block} selected={selected} editing={editing} frameSelect={frameSelect} onUpdate={onUpdate} />;
     case "list":
       return <ListBlockCanvas block={block} selected={selected} editing={editing} onUpdate={onUpdate} onDelete={onDelete} onBringToFront={onBringToFront} onSendToBack={onSendToBack} />;
+    case "table":
+      return <TableBlockCanvas block={block} selected={selected} editing={editing} onUpdate={onUpdate} onDelete={onDelete} onBringToFront={onBringToFront} onSendToBack={onSendToBack} />;
     case "shape":
       return <ShapeRenderView block={block} mode="edit" />;
     case "arrow":
@@ -955,6 +959,28 @@ function BlockContent({
     case "files":
       return <FilesView block={block} />;
   }
+}
+
+/** A table on the canvas (TableCanvas), with what every block's own context menu has. */
+function TableBlockCanvas({
+  block,
+  selected,
+  editing,
+  onUpdate,
+  onDelete,
+  onBringToFront,
+  onSendToBack,
+}: {
+  block: TableBlock;
+  selected: boolean;
+  editing: boolean;
+  onUpdate?: (patch: Partial<Block>) => void;
+  onDelete?: () => void;
+  onBringToFront?: () => void;
+  onSendToBack?: () => void;
+}) {
+  const menuItems = layerMenuItems(onBringToFront, onSendToBack, onDelete, tr("ui.delete_object"), useContext(StackStepsContext));
+  return <TableCanvas block={block} selected={selected} editing={editing} onUpdate={onUpdate} menuItems={menuItems} />;
 }
 
 /**
@@ -1426,7 +1452,7 @@ function withoutCaretPlaceholder(html: string): string {
   return hasVisibleContent(holder) ? holder.innerHTML : "";
 }
 
-function EditableRichText({
+export function EditableRichText({
   className,
   style,
   html,

@@ -2,7 +2,7 @@ import { orderedValues } from "../src/core/document/ordering";
 import { pageLabels } from "../src/core/document/pageLabels";
 import { branchPageIds, sequenceOf } from "../src/core/document/sequence";
 import { buildLanguageCatalog } from "../src/core/i18n/languages";
-import { descriptorOf, exportedItemTexts, exportedTexts, itemsKeyOf, itemTextIsHtml, listFieldsOf } from "../src/core/blocks/registry";
+import { descriptorOf, exportedItemTexts, exportedTexts, itemsKeyOf, itemTextIsHtml, itemTextName, listFieldsOf } from "../src/core/blocks/registry";
 import type { ListField } from "../src/core/blocks/types";
 import { plainTextOfHtml } from "../src/core/document/translations";
 import type { Block, WeftModule } from "../src/core/types";
@@ -105,7 +105,8 @@ function htmlToPlain(html: string): string {
 /** The list of a block that describes itself that a part of a text key (`item:<id>`, `option:<id>`) belongs to. */
 function listOfPart(block: Block, part: string): ListField | undefined {
   const prefix = part.slice(0, part.indexOf(":"));
-  return listFieldsOf(block).find(([, spec]) => (spec.cliPart ?? "item") === prefix)?.[1];
+  // (A list without words - a table's columns - has no part of its own.)
+  return listFieldsOf(block).find(([, spec]) => itemTextName(spec) !== undefined && (spec.cliPart ?? "item") === prefix)?.[1];
 }
 
 const KIND_NAMES: Record<string, string> = { matching: "Matching", sort: "Sortierrätsel", checker: "Checker", link: "Link", text: "Text", cloze: "Lückentext", quiz: "Quiz", list: "Liste", button: "Button", revealer: "Info-Symbol" };

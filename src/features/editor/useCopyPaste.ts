@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Image as TauriImage } from "@tauri-apps/api/image";
-import { readImage as readOsImage } from "@tauri-apps/plugin-clipboard-manager";
+import { readImage as readOsImage, readText as readOsText } from "@tauri-apps/plugin-clipboard-manager";
 import { readFile } from "@tauri-apps/plugin-fs";
 import {
   addImageBlockToLayout,
@@ -9,12 +9,15 @@ import {
   pasteBlockInto,
   pasteBlocksInto,
   pastePageAfter,
+  pasteTableBlockInto,
   pasteTextBlockInto,
   removeBlock,
   removeBlocks,
   removeGroup,
   removeLayoutBlock,
   removePage,
+  updateBlock,
+  updateLayoutBlock,
 } from "../../core/document/actions";
 import type { ClipboardEntry } from "../../core/document/clipboard";
 import {
@@ -28,9 +31,14 @@ import {
   setClipboard,
 } from "../../core/document/clipboard";
 import { useDocumentStore } from "../../core/document/store";
+import { clipboardGrid, tableCellAt } from "../../core/document/table";
+import type { Grid } from "../../core/document/table";
+import { defaultLanguageOf, effectiveLanguage } from "../../core/document/translations";
 import type { BlockContainerRef, SelectionRef } from "../../core/document/store";
 import { isTauri } from "../../core/io/fileIO";
 import { tr } from "../../core/i18n/tr";
+import { tableActions, tableNow } from "./blocks/tableActions";
+import { useTableCell } from "./blocks/tableCellStore";
 
 function isEditableTarget(el: Element | null): boolean {
   if (!el) return false;
@@ -202,6 +210,63 @@ function pasteOsText(text: string, selection: SelectionRef | null): void {
   select({ type: "block", container: target, blockId });
 }
 
+/** Cells from a spreadsheet: into the table that is selected, from the cell clicked last (else its first one) - or a new table on the slide. */
+function pasteGrid(grid: Grid, selection: SelectionRef | null): void {
+  const target = resolveBlockTarget(selection);
+  if (!target) return;
+  const { select, doc, editingLanguage } = useDocumentStore.getState();
+  const table = selection?.type === "block" ? tableNow(selection.blockId) : null;
+  if (table) {
+    const cell = useTableCell.getState();
+    const row = cell.blockId === table.id ? table.rows.findIndex((r) => r.id === cell.rowId) : -1;
+    const column = cell.blockId === table.id ? table.columns.findIndex((c) => c.id === cell.columnId) : -1;
+    // (A cell covered by a merged one is that one's.)
+    const at = row >= 0 && column >= 0 ? tableCellAt(table, row, column) : null;
+    const { languages } = doc.content;
+    tableActions(table.id, (patch) => {
+      if (target.kind === "page") updateBlock(target.pageId, table.id, patch);
+      else updateLayoutBlock(target.layoutId, table.id, patch as never);
+    }).paste(
+      at ? table.rows.findIndex((r) => r.id === at.row) : 0,
+      at ? table.columns.findIndex((c) => c.id === at.column) : 0,
+      grid,
+      effectiveLanguage(languages, editingLanguage),
+      defaultLanguageOf(languages),
+    );
+    return;
+  }
+  select({ type: "block", container: target, blockId: pasteTableBlockInto(target, grid) });
+}
+
+/**
+ * The desktop app's own look at a table on the clipboard, before the image: a spreadsheet puts a picture of the cells there as well. Cells are text
+ * with tabs between them; the HTML next to it (merged cells, bold words) is read when the webview gives it.
+ */
+async function pasteClipboardTable(selection: SelectionRef | null): Promise<boolean> {
+  let text: string;
+  try {
+    text = await readOsText();
+  } catch {
+    return false;
+  }
+  // (A picture alone has no text; what Weft itself copied is handled by the general way below.)
+  if (!text || parseClipboardText(text)) return false;
+  let html = "";
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      if (item.types.includes("text/html")) html = await (await item.getType("text/html")).text();
+    }
+  } catch {
+    // (Without the HTML the text has what is needed.)
+  }
+  // (What Weft itself copied is handled by the general way below.)
+  if (html && parseClipboardHtml(html)) return false;
+  const grid = clipboardGrid(html, text);
+  if (!grid) return false;
+  pasteGrid(grid, selection);
+  return true;
+}
+
 /** Re-encodes a clipboard-manager Image (raw RGBA pixels, see readImage below) as a PNG Blob via
  * an offscreen canvas - addImageBlockToPage/addImageBlockToLayout (see pasteImageBlob) expect a
  * regular image File, the same thing a picked or dropped file already is, not the plugin's own
@@ -251,6 +316,7 @@ async function pasteFromClipboard(): Promise<void> {
 
   if (isTauri()) {
     if (await pasteClipboardFiles(selection)) return;
+    if (await pasteClipboardTable(selection)) return;
     try {
       await pasteImageBlob(await tauriImageToPngBlob(await readOsImage()), selection);
       return;
@@ -264,9 +330,11 @@ async function pasteFromClipboard(): Promise<void> {
     const items = await navigator.clipboard.read();
     let fallbackText: string | null = null;
     for (const item of items) {
+      let html = "";
       // What Weft itself copied: its structure, hidden in the HTML next to the text others get (see clipboardEntryHtml).
       if (item.types.includes("text/html")) {
-        const entry = parseClipboardHtml(await (await item.getType("text/html")).text());
+        html = await (await item.getType("text/html")).text();
+        const entry = parseClipboardHtml(html);
         if (entry) {
           pasteEntry(entry, selection);
           return;
@@ -280,6 +348,12 @@ async function pasteFromClipboard(): Promise<void> {
           return;
         }
         if (fallbackText === null) fallbackText = text;
+        // Cells of a spreadsheet - before the picture of them that comes along.
+        const grid = clipboardGrid(html, text);
+        if (grid) {
+          pasteGrid(grid, selection);
+          return;
+        }
       }
       const imageType = item.types.find((t) => t.startsWith("image/"));
       if (imageType) {

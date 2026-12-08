@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Block, ButtonBlock, CheckerBlock, ClozeBlock, GalleryBlock, IframeBlock, ImageSliderBlock, LanguageBlock, LinkBlock, ListBlock, MatchingBlock, ProgressBlock, QuizBlock, RevealerBlock, SortBlock, SolutionBlock, TextBlock } from "../../../core/types";
+import type { Block, ButtonBlock, CheckerBlock, ClozeBlock, GalleryBlock, IframeBlock, ImageSliderBlock, LanguageBlock, LinkBlock, ListBlock, MatchingBlock, ProgressBlock, QuizBlock, RevealerBlock, SortBlock, SolutionBlock, TableBlock, TextBlock } from "../../../core/types";
 import { ButtonView } from "./ButtonView";
 import { CheckerCanvas } from "./CheckerCanvas";
 import { CheckerView } from "./CheckerView";
@@ -11,6 +11,7 @@ import { IframeView } from "./IframeView";
 import { LanguageView } from "./LanguageView";
 import { LinkView } from "./LinkView";
 import { ListView } from "./ListView";
+import { TableView } from "./TableView";
 import { MatchingRenderView } from "./MatchingRenderView";
 import { ProgressView } from "./ProgressView";
 import { QuizView } from "./QuizView";
@@ -149,6 +150,13 @@ const sortView: BlockViewSpec<SortBlock> = {
   freelyMovable: false,
 };
 
+const tableView: BlockViewSpec<TableBlock> = {
+  View: ({ block, lang, defaultLang, mode, progress }) => <TableView block={block} lang={lang} defaultLang={defaultLang} mode={mode} progress={progress} />,
+  // (Its cells are written in place on the canvas: TableCanvas.)
+  ownCanvas: true,
+  freelyMovable: false,
+};
+
 const VIEWS: Partial<Record<Block["kind"], BlockViewSpec<never>>> = {
   solution: solutionView as BlockViewSpec<never>,
   gallery: galleryView as BlockViewSpec<never>,
@@ -161,6 +169,7 @@ const VIEWS: Partial<Record<Block["kind"], BlockViewSpec<never>>> = {
   button: buttonView as BlockViewSpec<never>,
   text: textView as BlockViewSpec<never>,
   list: listView as BlockViewSpec<never>,
+  table: tableView as BlockViewSpec<never>,
   cloze: clozeView as BlockViewSpec<never>,
   quiz: quizView as BlockViewSpec<never>,
   revealer: revealerView as BlockViewSpec<never>,

@@ -201,7 +201,7 @@ Aus einer H5P-Datei (`.h5p`) wird ein neues Modul. Dasselbe gibt es in der App u
 | Dialog Cards, Guess the Answer | Karte, deren Rückseite mit „Weiter" erscheint |
 | Image Hotspots | Bild mit Punkten zum Aufklappen |
 | Image Juxtaposition, Agamotto / Image Slider, Collage | Bild-Slider / Galerie |
-| Text, Tabelle, Bild, Audio, Video, Link, Accordion, Timeline, iFrame | die entsprechenden Blöcke |
+| Text, Tabelle, Bild, Audio, Video, Link, Accordion, Timeline, iFrame | die entsprechenden Blöcke (eine Tabelle wird ein Tabellen-Block) |
 
 **Videos, die nicht in der Datei liegen:** Oft nennt eine H5P-Datei ihr Video nur mit seiner Adresse. Zeitmarken gibt es nur für Videos, die im Modul liegen - deshalb wird eine Videodatei von dort heruntergeladen: Die App fragt vorher, `weft import` tut es von sich aus (mit `--no-download` nicht; MCP: `download: false`). Gefragt werden nur Webadressen außerhalb des eigenen Netzes, genommen wird nur, was wirklich ein Video ist (bis 500 MB). Gelingt das nicht (die App im Browser kommt nur an Server, die es erlauben), oder liegt das Video bei YouTube oder Vimeo, wird es eingebettet.
 

@@ -260,6 +260,57 @@ export interface ListBlock extends BaseBlock {
   itemEntrance?: boolean;
 }
 
+/** How a table is drawn: lines between the rows, a full grid, or every other row tinted. */
+export type TableStyle = "lines" | "grid" | "stripes";
+
+export interface TableColumn {
+  id: UUID;
+  /** How wide it is compared with the others (the table fills the block's width). */
+  width: number;
+  /** How the words of its cells stand. */
+  align: "left" | "center" | "right";
+}
+
+export interface TableRow {
+  id: UUID;
+}
+
+/** The cell of one place of a table: it says the row and the column it stands in. */
+export interface TableCell {
+  id: UUID;
+  /** The id of its TableRow. */
+  row: UUID;
+  /** The id of its TableColumn. */
+  column: UUID;
+  /** Formatted words. */
+  html: string;
+  /** The highlight behind it as "#rrggbb"; the words are black or white on it, whichever stands out more. Absent: none. */
+  fill?: string;
+  /** A merged cell: how many columns / rows it reaches over (absent: one). The places it covers keep their (empty) cells. */
+  colSpan?: number;
+  rowSpan?: number;
+}
+
+/**
+ * A table. Its rows are as high as their words need; what is higher or wider than the block scrolls (the header row stays at the top). Kept as three
+ * lists - columns, rows, cells - see document/table.ts.
+ */
+export interface TableBlock extends BaseBlock {
+  kind: "table";
+  columns: TableColumn[];
+  rows: TableRow[];
+  cells: TableCell[];
+  tableStyle: TableStyle;
+  /** The first row is the header (of the columns). */
+  headerRow: boolean;
+  /** The first column is the header (of the rows). */
+  headerColumn: boolean;
+  /** The size of the words in cqw; absent: the slide's. */
+  fontSize?: number;
+  /** Other languages' wording, by locale: `items` by cell id - see BlockTranslation. */
+  translations?: Record<string, BlockTranslation>;
+}
+
 /**
  * A logic block (kind "script"): some JavaScript the page runs when the block's event of the page's graph is reached (see
  * scriptRunNodeId in document/pageTimeline.ts) - a green event that, like the Aufbau of any block, is triggered by Weiter by default and
@@ -980,7 +1031,7 @@ export interface LinkBlock extends BaseBlock {
  * navigation button (or a shape, which carries no state at all) has nothing graded to exclude, so
  * - unlike Quiz - both are allowed in a Layout, letting an author bake e.g. one consistent
  * background shape or "Weiter" button into every slide of that layout. */
-export type StaticBlock = TextBlock | PlaceholderBlock | ListBlock | LanguageBlock | ProgressBlock | CodeBlock | TexBlock | ImageBlock | VideoBlock | AudioBlock | RevealerBlock | IframeBlock | ButtonBlock | LinkBlock | ShapeBlock | ArrowBlock | FilesBlock;
+export type StaticBlock = TextBlock | PlaceholderBlock | ListBlock | TableBlock | LanguageBlock | ProgressBlock | CodeBlock | TexBlock | ImageBlock | VideoBlock | AudioBlock | RevealerBlock | IframeBlock | ButtonBlock | LinkBlock | ShapeBlock | ArrowBlock | FilesBlock;
 export type Block = StaticBlock | QuizBlock | ClozeBlock | CheckerBlock | SolutionBlock | MatchingBlock | SortBlock | GalleryBlock | ImageSliderBlock | ScriptBlock;
 
 /** A block as it's first made, before it has been put somewhere (and so given its `order`). */

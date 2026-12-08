@@ -3,7 +3,8 @@ import { zipSync, strToU8, strFromU8, unzipSync } from "fflate";
 import { importPptx, PptxError } from "../src/core/import/pptx/convert";
 import { orderedValues } from "../src/core/document/ordering";
 import { sequenceOf } from "../src/core/document/sequence";
-import type { Block, Layout, ListBlock, Page, TextBlock } from "../src/core/types";
+import type { Block, Layout, ListBlock, Page, TableBlock, TextBlock } from "../src/core/types";
+import { tableLayout } from "../src/core/blocks/table/render.js";
 import { readFill } from "../src/core/import/pptx/colors";
 import { presetOutline, roundedCorners } from "../src/core/import/pptx/geometry";
 import { moveRepeatedIntoLayouts } from "../src/core/import/pptx/repeated";
@@ -85,12 +86,18 @@ describe("PowerPoint import", () => {
     expect(pages[1].groups.some((g) => g.blockIds.includes(box!.id) && g.blockIds.includes(words.id))).toBe(true);
   });
 
-  it("builds a table from boxes and texts, merged cells as one", () => {
-    expect(find(pages[2], "Ausgangsstoff")).toBeTruthy();
-    const merged = find(pages[2], "Zusammen");
-    expect(merged.position.width).toBeGreaterThan(60);
-    const header = blocks(pages[2]).filter((b) => b.kind === "shape" && b.fill.color === "#156082");
-    expect(header).toHaveLength(2);
+  it("makes a table of a table: columns, highlights and merged cells", () => {
+    const table = blocks(pages[2]).find((b) => b.kind === "table") as TableBlock;
+    expect(table).toMatchObject({ headerRow: true, headerColumn: false, tableStyle: "grid" });
+    expect(table.columns).toHaveLength(2);
+    expect(table.position.width).toBeGreaterThan(60);
+    const seen = tableLayout(table).flatMap((row) => row.cells.map((place) => ({ ...place, words: (place.cell?.html ?? "").replace(/<[^>]+>/g, "") })));
+    expect(seen.find((p) => p.words === "Rolle")?.cell?.fill).toBe("#156082");
+    // (The rows below are banded in lighter shades of it.)
+    expect(seen.find((p) => p.words === "Ausgangsstoff")?.cell?.fill).toBe("#a1bfcd");
+    expect(seen.find((p) => p.words === "Zusammen")?.colSpan).toBe(2);
+    // (The white words of the header are what the table writes on that colour by itself.)
+    expect(seen[0].cell?.html).not.toContain("#ffffff");
   });
 
   it("places the members of a group, takes videos along and marks charts", () => {

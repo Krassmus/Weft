@@ -1,5 +1,5 @@
 import { defaultShapeCornerRadii, defaultShapeGradient, defaultShapeShadow, defaultShapeStroke } from "../../document/shapeDefaults";
-import { atoms, linkAtom, realTitle, videoAtom } from "./atoms";
+import { atoms, linkAtom, realTitle, videoAtom, onlyTable } from "./atoms";
 import type { Atom } from "./atoms";
 import { box, round } from "./builder";
 import type { Box, Builder, Draft } from "./builder";
@@ -84,6 +84,8 @@ function element(b: Builder, page: Draft, node: H5pNode, entry: Params, at: Box,
   const title = plain(str(entry.title)) || realTitle(node);
   if (TEXTS.has(type)) {
     if (button) return asButton(b, page, at, title, plain(str(params.text)), null);
+    const table = onlyTable(str(params.text), TEXT_SIZE);
+    if (table) return void page.add({ ...table, position: at });
     const html = richHtml(str(params.text), { size: TEXT_SIZE });
     if (!html) return;
     const opacity = num(entry.backgroundOpacity) / 100;

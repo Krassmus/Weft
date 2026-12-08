@@ -7320,3 +7320,47 @@ h2.weft-inspector-header {
   margin: 4px 0 12px;
   padding-left: 20px;
 }
+
+/* ---- Table (blocks/TableCanvas.tsx; the table itself: core/blocks/table/render.css) ---- */
+
+.weft-edit-table-sizer {
+  position: relative;
+}
+
+.weft-edit-table-cell {
+  outline: none;
+}
+
+.weft-edit-table .weft-table .is-current {
+  box-shadow: inset 0 0 0 2px var(--weft-accent);
+}
+
+/* The line between two columns, grabbed to move it. */
+.weft-edit-table-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 9px;
+  margin-left: -4.5px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.weft-edit-table-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: var(--weft-accent);
+  /* (Shown only under the pointer: else it would look like a line of the table.) */
+  opacity: 0;
+}
+
+.weft-edit-table-handle:hover::after {
+  left: 3px;
+  width: 3px;
+  opacity: 1;
+}

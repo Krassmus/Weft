@@ -26,7 +26,9 @@ export function blockTitle(block: Block, t: (key: TranslationKey) => string): st
           ? block.questionHtml
           : block.kind === "list"
             ? (block.items[0]?.html ?? "")
-            : "";
+            : block.kind === "table"
+              ? (block.cells.find((cell) => cell.html)?.html ?? "")
+              : "";
   const words = plainTextOfHtml(html);
   const kind = t(BLOCK_KIND_KEYS[block.kind]);
   if (!words) return kind;

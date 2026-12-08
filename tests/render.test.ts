@@ -20,6 +20,7 @@ import { renderShape, shapeGradientId, shapePolygonPoints, shapeRoundedRectPath,
 import { renderSolution } from "../src/core/blocks/solution/render.js";
 import { renderText, textBoxStyle } from "../src/core/blocks/text/render.js";
 import { renderTex } from "../src/core/blocks/tex/render.js";
+import { renderTable, tableHeaderRows, tableInk, tableLayout } from "../src/core/blocks/table/render.js";
 
 /**
  * What a block looks like (core/blocks/<kind>/render.js): one function for the player, the canvas, the thumbnails and the PDF, told where it draws
@@ -92,7 +93,7 @@ const ICONS = {
 };
 
 /** Every render.js there is must be run here: this is the list of what is run (a new one fails the test below until it is added). */
-const RENDERERS = ["solution", "iframe", "link", "progress", "language", "checker", "button", "text", "list", "cloze", "quiz", "revealer", "matching", "sort", "shape", "arrow", "code", "tex", "imageslider"];
+const RENDERERS = ["solution", "iframe", "link", "progress", "language", "checker", "button", "text", "list", "cloze", "quiz", "revealer", "matching", "sort", "shape", "arrow", "code", "tex", "imageslider", "table"];
 
 describe("the render functions", () => {
   it("are all tested here", () => {
@@ -109,7 +110,7 @@ describe("the render functions", () => {
     const inlined = source.replace(/^export /gm, "");
     expect(inlined).not.toMatch(/\bexport\b\s+(function|var|const|let|default)/);
     // The way the page has it: a script of its own that leaves the function there for the player after it.
-    const name = { solution: "renderSolution", iframe: "renderIframe", link: "renderLink", progress: "renderProgress", language: "renderLanguage", checker: "renderChecker", button: "renderButton", text: "renderText", list: "renderList", cloze: "renderCloze", quiz: "renderQuiz", revealer: "renderRevealer", matching: "renderMatching", sort: "renderSort", shape: "renderShape", arrow: "renderArrow", code: "renderCode", tex: "renderTex", imageslider: "renderImageSlider" }[kind];
+    const name = { solution: "renderSolution", iframe: "renderIframe", link: "renderLink", progress: "renderProgress", language: "renderLanguage", checker: "renderChecker", button: "renderButton", text: "renderText", list: "renderList", cloze: "renderCloze", quiz: "renderQuiz", revealer: "renderRevealer", matching: "renderMatching", sort: "renderSort", shape: "renderShape", arrow: "renderArrow", code: "renderCode", tex: "renderTex", imageslider: "renderImageSlider", table: "renderTable" }[kind];
     expect(new Function(`${inlined}; return typeof ${name};`)()).toBe("function");
   });
 });
@@ -2995,5 +2996,76 @@ describe.each(MODES)("an image slider drawn for %s", (mode) => {
     renderImageSlider(root, props([item("a", "a.png")]), context());
     expect(root.querySelectorAll(".weft-imgslider-image").length).toBe(1);
     expect(root.querySelectorAll(".weft-imgslider-row").length).toBe(0);
+  });
+});
+
+// ---- the table --------------------------------------------------------------------------------------------------------------------------
+
+describe.each(MODES)("a table drawn for %s", (mode) => {
+  const columns = [{ id: "c1", width: 1, align: "left" as const }, { id: "c2", width: 3, align: "right" as const }];
+  const cell = (id: string, row: string, column: string, html: string, extra = {}) => ({ id, row, column, html, ...extra });
+  const props = {
+    columns,
+    rows: [{ id: "r1" }, { id: "r2" }, { id: "r3" }],
+    cells: [
+      cell("a", "r1", "c1", "Stoff"),
+      cell("b", "r1", "c2", "Menge"),
+      cell("c", "r2", "c1", "<b>Wasser</b>", { fill: "#103060" }),
+      cell("d", "r2", "c2", "6"),
+      cell("e", "r3", "c1", "zusammen", { colSpan: 2 }),
+      cell("f", "r3", "c2", "verdeckt"),
+    ],
+    tableStyle: "stripes" as const,
+    headerRow: true,
+    headerColumn: true,
+    fontSize: 2,
+  };
+  const context = () => ({ mode, applyVariables: vi.fn() });
+
+  it("is drawn with its headings, widths, alignment, highlight and merged cell, drawn again and taken away", () => {
+    const root = element();
+    const instance = renderTable(root, props, context());
+    const table = find(root, ".weft-table") as HTMLTableElement;
+    expect(table.className).toContain("is-stripes");
+    expect([...root.querySelectorAll("col")].map((col) => col.getAttribute("style"))).toEqual([expect.stringContaining("width:25"), expect.stringContaining("width:75")]);
+    expect([...root.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual(["Stoff", "Menge"]);
+    const body = [...root.querySelectorAll("tbody tr")];
+    expect(body[0].firstElementChild?.tagName).toBe("TH");
+    expect(body[0].firstElementChild?.getAttribute("style")).toContain("#103060");
+    expect(body[0].firstElementChild?.getAttribute("style")).toContain("#ffffff");
+    expect(body[0].lastElementChild?.getAttribute("style")).toContain("right");
+    expect(body[1].children).toHaveLength(1);
+    expect(body[1].textContent).toBe("zusammen");
+    instance.update({ ...props, headerRow: false, headerColumn: false });
+    expect(root.querySelector("thead")).toBeNull();
+    expect(root.querySelector("th")).toBeNull();
+    instance.destroy();
+    expect(root.childNodes.length).toBe(0);
+  });
+
+  it("hands every cell to whoever puts the values of variables in", () => {
+    const ctx = context();
+    renderTable(element(), props, ctx);
+    expect(ctx.applyVariables).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("the layout of a table", () => {
+  it("cuts a merged cell off at the edge and never lets two lie on one another", () => {
+    const layout = tableLayout({
+      columns: [{ id: "1" }, { id: "2" }],
+      rows: [{ id: "a" }, { id: "b" }],
+      cells: [
+        { id: "x", row: "a", column: "2", colSpan: 9, rowSpan: 9 },
+        { id: "y", row: "b", column: "1", colSpan: 2 },
+      ],
+    } as never);
+    expect(layout.map((row) => row.cells.map((p) => [p.column, p.colSpan, p.rowSpan]))).toEqual([[[0, 1, 1], [1, 1, 2]], [[0, 1, 1]]]);
+    expect(tableHeaderRows(layout, true)).toBe(2);
+    expect(tableHeaderRows(layout, false)).toBe(0);
+  });
+
+  it("writes black on light and white on dark", () => {
+    expect([tableInk("#fde68a"), tableInk("#103060"), tableInk(undefined), tableInk("red")]).toEqual(["#000000", "#ffffff", "", ""]);
   });
 });

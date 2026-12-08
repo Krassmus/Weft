@@ -201,7 +201,7 @@ An H5P file (`.h5p`) becomes a new module. The app does the same under "Import H
 | Dialog Cards, Guess the Answer | a card whose back appears with "Weiter" |
 | Image Hotspots | picture with points to open |
 | Image Juxtaposition, Agamotto / Image Slider, Collage | image slider / gallery |
-| Text, table, image, audio, video, link, accordion, timeline, iframe | the corresponding blocks |
+| Text, table, image, audio, video, link, accordion, timeline, iframe | the corresponding blocks (a table becomes a table block) |
 
 **Videos that are not inside the file:** an H5P file often only names its video by its address. Only videos that lie in the module have time marks, so a video file is downloaded from there: the app asks first, `weft import` does it by itself (not with `--no-download`; MCP: `download: false`). Only web addresses outside your own network are asked, and only what really is a video is taken (up to 500 MB). Where that does not work (the app in a browser only reaches servers that allow it), or the video is on YouTube or Vimeo, it is embedded.
 

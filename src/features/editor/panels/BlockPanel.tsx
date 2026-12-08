@@ -104,6 +104,7 @@ import { EffectListEditor } from "./EffectListEditor";
 import { DEFAULT_VIEWPORT_WIDTH } from "../../../core/blocks/iframe/render.js";
 import { FieldsPanel } from "./FieldsPanel";
 import { ImageSliderEditor } from "./ImageSliderEditor";
+import { TableEditor } from "./TableEditor";
 import { descriptorOf, isInvisibleKind } from "../../../core/blocks/registry";
 import { applyFontSize, applyFormat, removeTextColor, useFormatSnapshot } from "../blocks/richText";
 import type { TriState } from "../blocks/richText";
@@ -257,6 +258,7 @@ export function BlockPanel({ block, onUpdate, onSetImage, onSetVideo, onSetAudio
       {block.kind === "quiz" && <QuizEditor block={block} page={page} onUpdate={onUpdate} />}
       {descriptorOf(block) && <FieldsPanel block={block} container={container} page={page} onUpdate={onUpdate} />}
       {block.kind === "imageslider" && <ImageSliderEditor block={block} onUpdate={onUpdate} />}
+      {block.kind === "table" && <TableEditor block={block} onUpdate={onUpdate} />}
       {block.kind === "matching" && <MatchingEditor block={block} container={container} page={page} onUpdate={onUpdate} />}
             {block.kind === "sort" && <SortEditor block={block} container={container} page={page} onUpdate={onUpdate} />}
       {block.kind === "shape" && <ShapeEditor block={block} onUpdate={onUpdate} />}

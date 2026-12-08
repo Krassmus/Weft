@@ -6,13 +6,15 @@ import * as actions from "../src/core/document/actions";
 import { parseExpression } from "../src/core/document/expressions";
 import { DEFAULT_TEXT_BOX } from "../src/core/document/textBox";
 import { imageAssetPatch } from "../src/core/document/translations";
+import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, tableCellAt, tableOfGrid } from "../src/core/document/table";
+import type { Grid, GridCell } from "../src/core/document/table";
 import { buildTextHtml, estimateHeightPercent } from "./markup";
 import type { TextSpec } from "./markup";
 import { applyPlaceholderStyle, plainParagraphs } from "../src/core/document/placeholders";
 import { pageLabels } from "../src/core/document/pageLabels";
 import { quizEndNodeId } from "../src/core/document/pageTimeline";
 import { branchPageIds, sequenceOf } from "../src/core/document/sequence";
-import type { Block, VariableCondition, VariableType, WeftModule } from "../src/core/types";
+import type { Block, TableBlock, VariableCondition, VariableType, WeftModule } from "../src/core/types";
 import { createId } from "../src/core/id";
 import { aspectRatioNumeric } from "../src/core/aspectRatio";
 import { CliError } from "./load";
@@ -327,6 +329,21 @@ function addMediaBlock(ctx: Context, op: Operation, kind: "image" | "video" | "a
 
 function remember(ctx: Context, op: Operation, id: string): void {
   if (typeof op.as === "string" && op.as !== "") ctx.aliases.set(op.as.replace(/^\$/, ""), id);
+}
+
+/** A plain text as the formatted words of a table cell. */
+const plainCell = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+
+/** An entry of add_table's rows as a cell of the grid. */
+function tableCellOf(entry: unknown): GridCell | null {
+  if (entry === null) return null;
+  if (typeof entry === "string" || typeof entry === "number") return { html: plainCell(String(entry)) };
+  if (!entry || typeof entry !== "object") return fail('Eine Zelle ist ein Text, {"text" | "html", "fill", "colSpan", "rowSpan"} oder null.');
+  const spec = entry as { text?: unknown; html?: unknown; fill?: unknown; colSpan?: unknown; rowSpan?: unknown };
+  const cell: GridCell = { html: typeof spec.html === "string" ? spec.html : typeof spec.text === "string" ? plainCell(spec.text) : "" };
+  if (typeof spec.fill === "string") cell.fill = spec.fill;
+  for (const key of ["colSpan", "rowSpan"] as const) if (typeof spec[key] === "number" && spec[key] > 1) cell[key] = Math.floor(spec[key]);
+  return cell;
 }
 
 // ---- the operations ------------------------------------------------------------------------------------------------------
@@ -799,6 +816,61 @@ const HANDLERS: Record<string, Handler> = {
     for (const key of ["text", "name"]) if (op[key] !== undefined) set[key] = op[key];
     if (op.effect !== undefined) set.entranceEffect = typeof op.effect === "string" ? { type: op.effect, durationMs: 450 } : op.effect;
     return HANDLERS.add_block(ctx, { op: "add_block", ...container, kind: "link", set, as: op.as });
+  },
+  // A table: add_table {page | layout, rows, widths?, align?, style?, headerRow?, headerColumn?, fontSize?, x, y, width, height, effect?, name?, as}.
+  // `rows` is a list of rows, each a list with one entry for every column: a word (plain text), {text | html, fill?, colSpan?, rowSpan?} or null -
+  // the places a merged cell covers. What does not fit in the block scrolls.
+  add_table(ctx, op) {
+    const container = op.layout !== undefined ? { layout: op.layout } : { page: op.page };
+    const num = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+    const given = op.rows;
+    if (!Array.isArray(given) || given.length === 0 || given.some((row) => !Array.isArray(row) || row.length === 0))
+      fail('"rows" fehlt: die Zeilen, jede eine Liste mit einem Eintrag je Spalte: [["Stoff", "Formel"], ["Wasser", {"html": "H<sub>2</sub>O"}]].');
+    const lines = given as unknown[][];
+    if (lines.some((row) => row.length !== lines[0].length)) fail('Jede Zeile von "rows" hat gleich viele Einträge (für Plätze, die eine verbundene Zelle überdeckt: null).');
+    if (lines.length > MAX_TABLE_ROWS || lines[0].length > MAX_TABLE_COLUMNS) fail(`Eine Tabelle hat höchstens ${MAX_TABLE_ROWS} Zeilen und ${MAX_TABLE_COLUMNS} Spalten.`);
+    const grid: Grid = lines.map((row) => row.map(tableCellOf));
+    const widths = op.widths === undefined ? undefined : (op.widths as number[]);
+    if (widths !== undefined && (!Array.isArray(widths) || widths.length !== lines[0].length || widths.some((w) => !(w > 0)))) fail('"widths" ist je Spalte eine Zahl über 0 (Verhältnisse, z. B. [1, 3]).');
+    const align = op.align === undefined ? undefined : Array.isArray(op.align) ? op.align : lines[0].map(() => op.align);
+    if (align !== undefined && align.some((a) => a !== "left" && a !== "center" && a !== "right")) fail('"align" ist "left", "center" oder "right" - für alle Spalten oder je Spalte als Liste.');
+    if (op.style !== undefined && op.style !== "lines" && op.style !== "grid" && op.style !== "stripes") fail('"style" ist "lines", "grid" oder "stripes".');
+    const table = tableOfGrid(grid, widths);
+    const height = num(op.height, Math.min(76, Math.max(12, lines.length * 6.5 + 1)));
+    const set: Record<string, unknown> = {
+      position: { x: num(op.x, 10), y: num(op.y, Math.max(0, Math.min(24, 98 - height))), width: num(op.width, 80), height },
+      columns: align ? table.columns.map((column, i) => ({ ...column, align: align[i] ?? "left" })) : table.columns,
+      rows: table.rows,
+      cells: table.cells,
+    };
+    if (op.style !== undefined) set.tableStyle = op.style;
+    for (const key of ["headerRow", "headerColumn", "fontSize", "name"]) if (op[key] !== undefined) set[key] = op[key];
+    if (op.effect !== undefined) set.entranceEffect = typeof op.effect === "string" ? { type: op.effect, durationMs: 450 } : op.effect;
+    return HANDLERS.add_block(ctx, { op: "add_block", ...container, kind: "table", set, as: op.as });
+  },
+  // One cell of a table: set_cell {block, row, column (both counted from 0), text | html, fill? (null takes the highlight away)}.
+  set_cell(ctx, op) {
+    const { block, container } = findBlock(ctx, op.block);
+    if (block.kind !== "table") fail("set_cell ändert eine Zelle einer Tabelle.");
+    const table = block as TableBlock;
+    const row = table.rows[op.row as number];
+    const column = table.columns[op.column as number];
+    if (!row || !column) fail(`"row" ist 0 bis ${table.rows.length - 1}, "column" 0 bis ${table.columns.length - 1}.`);
+    const found = tableCellAt(table, op.row as number, op.column as number);
+    if (!found) fail("An dieser Stelle hat die Tabelle keine Zelle.");
+    const cells = table.cells.map((cell) => {
+      if (cell.id !== found!.id) return cell;
+      const next = { ...cell };
+      if (typeof op.html === "string") next.html = op.html;
+      else if (typeof op.text === "string") next.html = plainCell(op.text);
+      if (op.fill === null) delete next.fill;
+      else if (typeof op.fill === "string") next.fill = op.fill;
+      return next;
+    });
+    const patch = { cells } as never;
+    if (container.kind === "page") actions.updateBlock(container.id, block.id, patch);
+    else actions.updateLayoutBlock(container.id, block.id, patch);
+    return { block: block.id, cell: found!.id };
   },
   update_block(ctx, op) {
     const { block, container } = findBlock(ctx, op.block);

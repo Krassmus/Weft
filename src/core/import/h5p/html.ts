@@ -106,14 +106,14 @@ const HEADINGS: Record<string, number> = { h1: 2, h2: 1.6, h3: 1.35, h4: 1.15, h
 const BLOCKS = new Set(["p", "div", "blockquote", "pre", "figure", "figcaption", "section", "article", "header", "footer", ...Object.keys(HEADINGS)]);
 
 /** The words of one line: formatting inside it, without anything that makes a new line of its own. */
-function inline(nodes: HtmlNode[]): string {
+export function inlineHtml(nodes: HtmlNode[]): string {
   return nodes
     .map((node) => {
       if ("text" in node) return escapeHtml(node.text.replace(/[\r\n\t ]+/g, " "));
       const { tag, attrs, children } = node;
       if (HIDDEN.has(tag) || tag === "img") return "";
       if (tag === "br") return "<br>";
-      let content = inline(children);
+      let content = inlineHtml(children);
       if (!content) return "";
       const style = styleOf(attrs);
       const color = hexColor(style.color);
@@ -154,7 +154,7 @@ function blockParts(nodes: HtmlNode[], look: HtmlLook, align: string | undefined
   const out: string[] = [];
   let run: HtmlNode[] = [];
   const flush = () => {
-    const content = inline(run).trim();
+    const content = inlineHtml(run).trim();
     if (content) out.push(paragraph(content, look, align, 1));
     run = [];
   };
@@ -174,7 +174,7 @@ function blockParts(nodes: HtmlNode[], look: HtmlLook, align: string | undefined
       const items = children.filter((c) => "tag" in c && c.tag === "li") as Extract<HtmlNode, { tag: string }>[];
       const lines = items.map((li) => {
         const nested = li.children.filter((c) => "tag" in c && (c.tag === "ul" || c.tag === "ol"));
-        const words = inline(li.children.filter((c) => !nested.includes(c))).trim();
+        const words = inlineHtml(li.children.filter((c) => !nested.includes(c))).trim();
         return `<li style="margin:0 0 0.3em 0">${look.color ? `<font color="${look.color}">${words}</font>` : words}${nested.length > 0 ? blocks(nested, look, own) : ""}</li>`;
       });
       out.push(`<${tag} style="${size}margin:0 0 0.4em 0;padding-left:1.4em;line-height:1.3">${lines.join("")}</${tag}>`);
@@ -185,7 +185,7 @@ function blockParts(nodes: HtmlNode[], look: HtmlLook, align: string | undefined
     } else if (children.some(isBlock)) {
       out.push(blocks(children, look, own));
     } else {
-      const content = inline(children).trim();
+      const content = inlineHtml(children).trim();
       out.push(paragraph(content || "<br>", look, own, HEADINGS[tag] ?? 1));
     }
   }
@@ -211,8 +211,8 @@ function table(node: Extract<HtmlNode, { tag: string }>, look: HtmlLook): string
       const cells = row.children.filter((c) => "tag" in c && (c.tag === "td" || c.tag === "th")) as Extract<HtmlNode, { tag: string }>[];
       return `<tr>${cells
         .map((cell) => {
-          const words = cell.children.some(isBlock) ? blocks(cell.children, { ...look, size: undefined }, undefined) : inline(cell.children).trim();
-          return `<td${span(cell.attrs.colspan, "colspan")}${span(cell.attrs.rowspan, "rowspan")} style="border:0.1cqw solid #999999;padding:0.25em 0.5em;vertical-align:top">${cell.tag === "th" ? `<b>${words}</b>` : words}</td>`;
+          const words = cell.children.some(isBlock) ? blocks(cell.children, { ...look, size: undefined }, undefined) : inlineHtml(cell.children).trim();
+          return `<${cell.tag}${span(cell.attrs.colspan, "colspan")}${span(cell.attrs.rowspan, "rowspan")} style="border:0.1cqw solid #999999;padding:0.25em 0.5em;vertical-align:top;text-align:left">${words}</${cell.tag}>`;
         })
         .join("")}</tr>`;
     })
@@ -247,7 +247,7 @@ export function richHtml(source: string, look: HtmlLook = {}): string {
 export function lineHtml(source: string): string {
   const walk = (nodes: HtmlNode[]): string =>
     nodes
-      .map((node) => (isBlock(node) && "tag" in node ? walk(node.children).trim() + "<br>" : inline([node])))
+      .map((node) => (isBlock(node) && "tag" in node ? walk(node.children).trim() + "<br>" : inlineHtml([node])))
       .join("");
   return walk(parseHtml(source)).replace(/(<br>|\s)+$/, "").trim();
 }
